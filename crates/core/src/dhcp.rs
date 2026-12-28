@@ -31,6 +31,8 @@ pub struct Settings {
     pub mtu: Option<u16>,
     pub metered: bool,
     pub passive: bool,
+    /// Interfaz por la que se reparte.
+    pub index: u32,
     /// Interfaz en la que se fija la dirección física de cada dispositivo.
     pub pin: Option<u32>,
 }
@@ -175,12 +177,15 @@ pub struct Dhcp {
 impl Dhcp {
     pub fn start(s: Settings, shared: Arc<Shared>) -> Res<Dhcp> {
         // En modo pasivo escucha en todas las direcciones para no quitarle mensajes directos a Windows.
-        let bind = if s.passive { Ipv4Addr::UNSPECIFIED } else { s.gateway };
+        // En Linux, un socket con dirección propia no recibe los mensajes de difusión: se ata a la interfaz.
+        let bind = if s.passive || cfg!(target_os = "linux") { Ipv4Addr::UNSPECIFIED } else { s.gateway };
         let open = || -> std::io::Result<UdpSocket> {
             let k = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
             k.set_reuse_address(true)?;
             k.set_broadcast(true)?;
             k.set_read_timeout(Some(Duration::from_millis(500)))?;
+            #[cfg(target_os = "linux")]
+            net::bind_to(&k, s.index)?;
             k.bind(&SocketAddrV4::new(bind, 67).into())?;
             Ok(k.into())
         };
@@ -250,7 +255,7 @@ mod tests {
         p
     }
     fn ask(pool: &mut Pool, p: &[u8], fixed: &HashMap<String, Ipv4Addr>) -> Option<Vec<u8>> {
-        let s = Settings { gateway: G, mtu: Some(1420), metered: true, passive: false, pin: None };
+        let s = Settings { gateway: G, mtu: Some(1420), metered: true, passive: false, index: 0, pin: None };
         answer(p, &parse(p).unwrap(), pool, &s, fixed)
     }
     fn ip(o: &[u8]) -> Ipv4Addr {

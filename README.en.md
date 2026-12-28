@@ -4,7 +4,7 @@
 
 # DaleWifi Hotspot
 
-**Share your Windows 11 PC's internet, even when it goes through a VPN.**
+**Share your Windows 11 or Linux PC's internet, even when it goes through a VPN.**
 
 QR code · VPN sharing with automatic cut-off · per-device control · ad blocking · no accounts, no subscription
 
@@ -12,6 +12,7 @@ QR code · VPN sharing with automatic cut-off · per-device control · ad blocki
 [![Downloads](https://img.shields.io/github/downloads/Alexeiare21/dalewifi-hotspot/total?color=006adc&label=downloads)](https://github.com/Alexeiare21/dalewifi-hotspot/releases)
 [![License](https://img.shields.io/github/license/Alexeiare21/dalewifi-hotspot?color=006adc&label=license)](LICENSE)
 ![Windows 11](https://img.shields.io/badge/Windows-11-006adc)
+![Linux](https://img.shields.io/badge/Linux-.deb_.rpm_.tar.gz-006adc)
 ![Rust](https://img.shields.io/badge/Rust-Tauri_2-b7410e)
 
 [Español](README.md) · **English**
@@ -28,7 +29,7 @@ QR code · VPN sharing with automatic cut-off · per-device control · ad blocki
 
 ## Why it exists
 
-The mobile hotspot built into Windows doesn't let you choose which device gets internet, how much of it, or what happens when your VPN drops. DaleWifi Hotspot adds that control: your phone, console and TV use the PC's connection, VPN included, with nothing to install on them.
+The hotspot built into Windows and Linux desktops doesn't let you choose which device gets internet, how much of it, or what happens when your VPN drops. DaleWifi Hotspot adds that control: your phone, console and TV use the PC's connection, VPN included, with nothing to install on them.
 
 ## Features
 
@@ -49,15 +50,15 @@ The mobile hotspot built into Windows doesn't let you choose which device gets i
 
 - DNS ad blocking and a choice of DNS servers.
 - Pauses when the PC loses internet and comes back by itself.
-- Windows notifications when someone joins or the VPN drops.
+- Desktop notifications when someone joins or the VPN drops.
 - **Combine**: spreads connections over several networks through a SOCKS5 and HTTP proxy.
-- Light and dark themes. Every change to Windows networking is undone when you stop.
+- Light and dark themes. Every change to the system's networking is undone when you stop.
 
 ## App sections
 
 The header stays visible in every section: the path internet takes to your devices, the current speed and how many are connected. Below it are the four sections: [Hotspot](#hotspot), [Devices](#devices-dispositivos), [Combine](#combine-combinar) and [Preferences](#preferences-preferencias).
 
-<sub>Screenshots use sample data. The interface is in Spanish, so its labels are given in brackets.</sub>
+<sub>Screenshots are from Windows and use sample data. On Linux the sections are the same, and the hotspot settings also let you pick the band. The interface is in Spanish, so its labels are given in brackets.</sub>
 
 ### Hotspot
 
@@ -169,6 +170,8 @@ The header stays visible in every section: the path internet takes to your devic
 
 ## Install
 
+### Windows
+
 You need 64-bit Windows 11, administrator rights and a Wi-Fi card that supports Wi-Fi Direct.
 
 1. Download the ZIP from [the latest release](https://github.com/Alexeiare21/dalewifi-hotspot/releases/latest) and extract it.
@@ -183,32 +186,70 @@ Turn off the Windows mobile hotspot first: both use the same card.
 
 To uninstall, go to **Settings > Apps**. The uninstaller stops the hotspot and leaves your network as it was.
 
+### Linux (beta)
+
+> [!IMPORTANT]
+> The Linux version has been tested on Ubuntu 24.04 with simulated Wi-Fi cards, not yet with a real one. The `.rpm` package has not been installed and tested yet.
+
+You need a 64-bit system with systemd and a Wi-Fi card that can act as an access point. It can if this command shows `* AP`:
+
+```bash
+iw list | grep -A 10 "Supported interface modes"
+```
+
+| Distribution | File from [the latest release](https://github.com/Alexeiare21/dalewifi-hotspot/releases/latest) | How to install it |
+|---|---|---|
+| Ubuntu 24.04, Debian 13, Mint 22 or later | `.deb` | `sudo apt install ./dalewifi-hotspot_*_amd64.deb` |
+| Fedora | `.rpm` | `sudo dnf install ./dalewifi-hotspot-*.x86_64.rpm` |
+| Arch and others | `.tar.gz` | Extract it and run `sudo ./instalar.sh` |
+
+Then open **DaleWifi Hotspot** from the applications menu. It won't ask for a password: a system service handles the network, and it only obeys whoever is logged in at that PC, or an administrator.
+
+To uninstall: `sudo apt remove dalewifi-hotspot`, `sudo dnf remove dalewifi-hotspot` or `sudo ./instalar.sh --quitar`.
+
 ## FAQ
 
 **Why does it need administrator rights?**
-Windows requires them to create the network, share internet and filter devices.
+Windows requires them to create the network, share internet and filter devices. On Linux you only need them to install: the window runs as your user and a separate service changes the network.
 
 **Does it send my data anywhere?**
-There are no accounts, ads or analytics. Your settings and Wi-Fi password stay on your PC, in `%LOCALAPPDATA%\DaleWifi`. The app goes online on its own for three things only: resolving DNS for your devices, downloading the ad list when you ask for it, and checking the connection if you turn on automatic pause.
+There are no accounts, ads or analytics. Your settings and Wi-Fi password stay on your PC: in `%LOCALAPPDATA%\DaleWifi`, or in `/var/lib/dalewifi` on Linux, where only the administrator can read them. The app goes online on its own for three things only: resolving DNS for your devices, downloading the ad list when you ask for it, and checking the connection if you turn on automatic pause.
 
 **How many devices can join?**
-As many as the Wi-Fi card allows. The Realtek RTL8852BE, for example, takes 8. Check yours with `netsh wlan show wirelesscapabilities`.
+As many as the Wi-Fi card allows. The Realtek RTL8852BE, for example, takes 8. Check yours with `netsh wlan show wirelesscapabilities` on Windows or `iw list` on Linux.
 
 **Does it work on Windows 10?**
 It hasn't been tested.
 
+**Is there an AppImage or Flatpak?**
+No. The app needs to install a system service to manage the network, and those formats don't allow it.
+
 ## Limits
 
 - **Combine** spreads separate connections; a single download is no faster than its network. That would need a server.
+- The interface is in Spanish only.
+
+**On Windows:**
+
 - You can't pick the band: it usually matches the one the PC is using.
 - Speed limits work in pulses: the average is what you set, but it isn't constant.
 - Isolating a device protects your PC, not other machines on your local network.
 - There can be a brief moment between the VPN dropping and the cut-off.
-- It has been tested on a single PC, with a Realtek RTL8852BE card. If something fails on yours, [open an issue](https://github.com/Alexeiare21/dalewifi-hotspot/issues).
+- It has been tested on a single PC, with a Realtek RTL8852BE card.
+
+**On Linux:**
+
+- If the PC is connected to Wi-Fi with the same card, the hotspot uses that network's channel. Some cards can't do both at once; the app tells you.
+- If your router changes channel, restart the hotspot to follow it.
+- If the PC isn't on Wi-Fi when the hotspot starts, it can't join a Wi-Fi network with that card until you stop it.
+- The hotspot keeps running after you log out. To turn it off, press **Detener** (Stop) or **Salir** (Quit).
+- It has been tested on Ubuntu 24.04 with simulated Wi-Fi cards, not yet with a real one.
+
+If something fails on yours, [open an issue](https://github.com/Alexeiare21/dalewifi-hotspot/issues).
 
 ## Build
 
-You need [Rust](https://rustup.rs) and [Node.js](https://nodejs.org).
+On Windows you need [Rust](https://rustup.rs) and [Node.js](https://nodejs.org).
 
 ```powershell
 cargo test -p hotspot-core                                        # engine tests
@@ -217,7 +258,13 @@ npx @tauri-apps/cli@2.13.1 build --features release-app           # installer in
 node .claude/ui-server.js                                         # interface with sample data at localhost:4173/?on
 ```
 
-`crates/core` is the network engine, `app` the window, tray icon and installer, and `ui` the interface. Design decisions are in [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md), and changes in [CHANGELOG.md](CHANGELOG.md), both in Spanish.
+On Linux, this script runs the tests and leaves the three packages in `dist/linux`. The libraries it needs are listed at the top of the file.
+
+```bash
+sh packaging/linux/compilar.sh
+```
+
+`crates/core` is the network engine, `crates/service` the Linux service, `app` the window, tray icon and installer, `ui` the interface, and `packaging/linux` the files for the Linux packages. Design decisions are in [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md), and changes in [CHANGELOG.md](CHANGELOG.md), both in Spanish.
 
 ## License
 

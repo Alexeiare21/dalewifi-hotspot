@@ -1,15 +1,8 @@
-//! Qué merece un aviso de Windows y cómo se muestra.
-use crate::{
-    engine::{State, Status},
-    Res,
-};
+//! Qué merece un aviso y cómo se muestra en Windows. En Linux los muestra la ventana.
+use crate::engine::{State, Status};
 use std::collections::HashMap;
-use windows::{
-    core::{w, Interface, HSTRING},
-    Data::Xml::Dom::{XmlDocument, XmlElement},
-    Win32::System::Registry::{RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ},
-    UI::Notifications::*,
-};
+#[cfg(windows)]
+pub use toast::{register, show};
 
 /// Un móvil en reposo se va y vuelve a cada rato; solo se avisa si llevaba este tiempo fuera.
 const AWAY: u64 = 600;
@@ -88,43 +81,55 @@ impl Watch {
     }
 }
 
-const ID: &str = "DaleWifi.Hotspot";
-
-fn logo() -> std::path::PathBuf {
-    crate::config::Config::dir().join("icono.png")
-}
-
-/// Da nombre e icono a los avisos. Windows no los muestra si no conoce la aplicación.
-pub fn register(icon: &[u8]) -> Res<()> {
-    std::fs::create_dir_all(crate::config::Config::dir()).map_err(|e| e.to_string())?;
-    let png = logo();
-    std::fs::write(&png, icon).map_err(|e| e.to_string())?;
-    let key = HSTRING::from(format!("Software\\Classes\\AppUserModelId\\{ID}"));
-    let set = |name, v: &str| {
-        let v: Vec<u16> = v.encode_utf16().chain([0]).collect();
-        unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, &key, name, REG_SZ.0, Some(v.as_ptr() as _), v.len() as u32 * 2) }.ok().map_err(|e| e.message())
+#[cfg(windows)]
+mod toast {
+    use super::Notice;
+    use crate::Res;
+    use windows::{
+        core::{w, Interface, HSTRING},
+        Data::Xml::Dom::{XmlDocument, XmlElement},
+        Win32::System::Registry::{RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ},
+        UI::Notifications::*,
     };
-    set(w!("DisplayName"), "DaleWifi Hotspot")?;
-    set(w!("IconUri"), &png.display().to_string())
-}
 
-/// Tarjeta con el logo a la izquierda, un título y una línea de texto.
-const CARD: &str = r#"<toast><visual><binding template="ToastGeneric"><image placement="appLogoOverride" src="" alt="DaleWifi Hotspot"/><text/><text/></binding></visual></toast>"#;
+    const ID: &str = "DaleWifi.Hotspot";
 
-pub fn show(n: &Notice) -> Res<()> {
-    let go = || -> windows::core::Result<()> {
-        let xml = XmlDocument::new()?;
-        xml.LoadXml(&HSTRING::from(CARD))?;
-        let image: XmlElement = xml.GetElementsByTagName(&HSTRING::from("image"))?.Item(0)?.cast()?;
-        image.SetAttribute(&HSTRING::from("src"), &HSTRING::from(logo().display().to_string()))?;
-        let text = xml.GetElementsByTagName(&HSTRING::from("text"))?;
-        // Como nodos de texto: el nombre lo pone el dispositivo y no puede colar etiquetas.
-        for (i, t) in [&n.title, &n.body].into_iter().enumerate() {
-            text.Item(i as u32)?.AppendChild(&xml.CreateTextNode(&HSTRING::from(t.as_str()))?)?;
-        }
-        ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(ID))?.Show(&ToastNotification::CreateToastNotification(&xml)?)
-    };
-    go().map_err(|e| format!("Avisos de Windows: {}", e.message()))
+    fn logo() -> std::path::PathBuf {
+        crate::config::Config::dir().join("icono.png")
+    }
+
+    /// Da nombre e icono a los avisos. Windows no los muestra si no conoce la aplicación.
+    pub fn register(icon: &[u8]) -> Res<()> {
+        std::fs::create_dir_all(crate::config::Config::dir()).map_err(|e| e.to_string())?;
+        let png = logo();
+        std::fs::write(&png, icon).map_err(|e| e.to_string())?;
+        let key = HSTRING::from(format!("Software\\Classes\\AppUserModelId\\{ID}"));
+        let set = |name, v: &str| {
+            let v: Vec<u16> = v.encode_utf16().chain([0]).collect();
+            unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, &key, name, REG_SZ.0, Some(v.as_ptr() as _), v.len() as u32 * 2) }.ok().map_err(|e| e.message())
+        };
+        set(w!("DisplayName"), "DaleWifi Hotspot")?;
+        set(w!("IconUri"), &png.display().to_string())
+    }
+
+    /// Tarjeta con el logo a la izquierda, un título y una línea de texto.
+    const CARD: &str = r#"<toast><visual><binding template="ToastGeneric"><image placement="appLogoOverride" src="" alt="DaleWifi Hotspot"/><text/><text/></binding></visual></toast>"#;
+
+    pub fn show(n: &Notice) -> Res<()> {
+        let go = || -> windows::core::Result<()> {
+            let xml = XmlDocument::new()?;
+            xml.LoadXml(&HSTRING::from(CARD))?;
+            let image: XmlElement = xml.GetElementsByTagName(&HSTRING::from("image"))?.Item(0)?.cast()?;
+            image.SetAttribute(&HSTRING::from("src"), &HSTRING::from(logo().display().to_string()))?;
+            let text = xml.GetElementsByTagName(&HSTRING::from("text"))?;
+            // Como nodos de texto: el nombre lo pone el dispositivo y no puede colar etiquetas.
+            for (i, t) in [&n.title, &n.body].into_iter().enumerate() {
+                text.Item(i as u32)?.AppendChild(&xml.CreateTextNode(&HSTRING::from(t.as_str()))?)?;
+            }
+            ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(ID))?.Show(&ToastNotification::CreateToastNotification(&xml)?)
+        };
+        go().map_err(|e| format!("Avisos de Windows: {}", e.message()))
+    }
 }
 
 #[cfg(test)]

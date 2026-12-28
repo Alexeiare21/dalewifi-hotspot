@@ -1,6 +1,6 @@
 //! Consulta de adaptadores, rutas y vecinos con la IP Helper API.
 use crate::Res;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, net::Ipv4Addr};
 use windows::Win32::{
     Foundation::{ERROR_BUFFER_OVERFLOW, WIN32_ERROR},
@@ -8,7 +8,7 @@ use windows::Win32::{
     Networking::WinSock::*,
 };
 
-#[derive(Serialize, Clone, Copy, PartialEq, Debug)]
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Debug)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     Wifi,
@@ -20,7 +20,7 @@ pub enum Kind {
     Hotspot,
 }
 
-#[derive(Serialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Adapter {
     pub id: String,
     pub index: u32,
@@ -336,6 +336,13 @@ pub fn arp_alive(ip: Ipv4Addr, src: Ipv4Addr) -> bool {
     let mut len = 6u32;
     let n = |i: Ipv4Addr| u32::from_ne_bytes(i.octets());
     unsafe { SendARP(n(ip), n(src), mac.as_mut_ptr() as _, &mut len) == 0 && len == 6 }
+}
+
+/// Obliga a un socket a salir por una interfaz aunque la tabla de rutas prefiera otra.
+pub fn bind_to(s: &impl std::os::windows::io::AsRawSocket, index: u32) -> std::io::Result<()> {
+    use windows::Win32::Networking::WinSock::{setsockopt, IPPROTO_IP, IP_UNICAST_IF, SOCKET};
+    let r = unsafe { setsockopt(SOCKET(s.as_raw_socket() as usize), IPPROTO_IP.0, IP_UNICAST_IF, Some(&index.to_be_bytes())) };
+    if r == 0 { Ok(()) } else { Err(std::io::Error::last_os_error()) }
 }
 
 #[cfg(test)]

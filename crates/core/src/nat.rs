@@ -76,7 +76,7 @@ fn ics_off(ids: &[&str]) {
 }
 
 /// Prueba primero WinNAT, que sigue sola los cambios de ruta de la VPN, y recurre a ICS si falta.
-pub fn enable(gateway: Ipv4Addr, egress: Option<&Adapter>, private: &str) -> Res<Kind> {
+pub fn enable(gateway: Ipv4Addr, egress: Option<&Adapter>, private: &str, j: &mut Journal) -> Res<Kind> {
     let first = match winnat(gateway) {
         Ok(()) => return Ok(Kind::WinNat),
         Err(e) => e,
@@ -86,14 +86,24 @@ pub fn enable(gateway: Ipv4Addr, egress: Option<&Adapter>, private: &str) -> Res
         return Err(format!("NAT de Windows no disponible ({first}). Sin él no se puede usar un rango propio ni modo cableado."));
     }
     ics(&e.id, private).map_err(|s| format!("No se pudo activar NAT ({first}) ni ICS ({s})."))?;
+    j.ics = vec![e.id.clone(), private.into()];
     Ok(Kind::Ics)
 }
 
-pub fn disable(kind: Kind, ids: &[&str]) {
+pub fn disable(kind: Kind, j: &mut Journal) {
     match kind {
         Kind::WinNat => drop(ps(REMOVE)),
-        Kind::Ics => ics_off(ids),
+        Kind::Ics => ics_off(&std::mem::take(&mut j.ics).iter().map(String::as_str).collect::<Vec<_>>()),
     }
+}
+
+/// La salida a internet cambió de red. WinNAT la sigue solo; ICS hay que moverlo.
+pub fn moved(kind: Kind, egress: &Adapter, private: &str, j: &mut Journal) -> Res<()> {
+    if kind == Kind::Ics {
+        j.ics = vec![egress.id.clone(), private.into()];
+        ics(&egress.id, private)?;
+    }
+    Ok(())
 }
 
 /// Permite que los dispositivos lleguen al DNS, DHCP y proxy de esta app, y nada más.

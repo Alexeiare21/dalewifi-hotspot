@@ -1,3 +1,5 @@
 * text=auto
 *.png binary
 *.ico binary
+# Los usa Linux: con finales de línea de Windows no funcionan.
+packaging/linux/** text eol=lf

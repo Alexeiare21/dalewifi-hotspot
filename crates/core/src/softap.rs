@@ -40,7 +40,8 @@ fn explain(e: WiFiDirectError) -> String {
 }
 
 impl SoftAp {
-    pub fn start(ssid: &str, pass: &str) -> Res<SoftAp> {
+    /// Wi-Fi Direct no deja elegir la banda.
+    pub fn start(ssid: &str, pass: &str, _band: &str) -> Res<SoftAp> {
         let (tx, rx) = mpsc::channel();
         let ap = Self::build(ssid, pass, tx).map_err(|e| format!("Wi-Fi Direct: {}", e.message()))?;
         match rx.recv_timeout(Duration::from_secs(12)) {

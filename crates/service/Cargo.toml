@@ -1,0 +1,11 @@
+[package]
+name = "dalewifi-service"
+version = "1.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Servicio de red de DaleWifi Hotspot para Linux"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+hotspot-core = { path = "../core" }
+libc = "0.2"
+serde_json = "1"

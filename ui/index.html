@@ -112,6 +112,11 @@
         </div>
         <p class="hint" id="pass-hint"></p>
       </div>
+      <div class="field" id="band-field" hidden>
+        <label for="band">Banda</label>
+        <select id="band" data-key="band"><option value="auto">Automática</option><option value="2">2,4 GHz, más alcance</option><option value="5">5 GHz, más velocidad</option></select>
+        <p class="hint">Si la PC está conectada por Wi-Fi con la misma tarjeta, se usa la banda de esa red.</p>
+      </div>
     </div>
     <div data-mode="wired" class="field">
       <label for="wired">Adaptador que dará internet</label>
@@ -196,20 +201,20 @@
     </div>
     <h2>Avisos</h2>
     <div class="group">
-    <label class="switch"><input type="checkbox" data-key="notify"><span>Mostrar avisos de Windows<small>Cuando se conecta un dispositivo, se cae la VPN o se detiene el hotspot.</small></span></label>
+    <label class="switch"><input type="checkbox" data-key="notify"><span><span class="os">Mostrar avisos de Windows</span><small>Cuando se conecta un dispositivo, se cae la VPN o se detiene el hotspot.</small></span></label>
     </div>
     <h2>Inicio y aspecto</h2>
     <div class="group">
-    <label class="switch"><input type="checkbox" data-key="autostart"><span>Abrir con Windows</span></label>
+    <label class="switch"><input type="checkbox" data-key="autostart"><span class="os">Abrir con Windows</span></label>
     <label class="switch"><input type="checkbox" data-key="start_on_launch"><span>Iniciar el hotspot al abrir</span></label>
     <div class="field">
       <label for="theme">Tema</label>
-      <select id="theme" data-key="theme"><option value="system">Como Windows</option><option value="light">Claro</option><option value="dark">Oscuro</option></select>
+      <select id="theme" data-key="theme"><option value="system" class="os">Como Windows</option><option value="light">Claro</option><option value="dark">Oscuro</option></select>
     </div>
     </div>
     <h2>Ayuda</h2>
     <div class="group">
-    <div class="help"><p>Conexiones de red<small>La lista de adaptadores de Windows, para ver qué está conectado.</small></p><button type="button" id="open-network">Abrir</button></div>
+    <div class="help"><p>Conexiones de red<small class="os">La lista de adaptadores de Windows, para ver qué está conectado.</small></p><button type="button" id="open-network">Abrir</button></div>
     <div class="help"><p>Archivo de diagnóstico<small>Estado, adaptadores y últimos sucesos. No incluye contraseñas ni los nombres de tu red y tus dispositivos.</small></p><button type="button" id="diagnostic">Generar</button></div>
     </div>
     <p class="hint" id="help-msg" role="status"></p>

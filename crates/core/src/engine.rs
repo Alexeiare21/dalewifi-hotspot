@@ -13,9 +13,9 @@ use crate::{
     softap::SoftAp,
     traffic::{Count, Meter},
     wfp::{self, Policy, Wfp},
-    wlan, Res,
+    wlan, Res, OS,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, HashMap, HashSet, VecDeque},
     net::Ipv4Addr,
@@ -26,7 +26,7 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-#[derive(Serialize, Clone, Copy, PartialEq, Debug)]
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Debug)]
 #[serde(rename_all = "lowercase")]
 pub enum State {
     Stopped,
@@ -37,7 +37,7 @@ pub enum State {
     Paused,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 pub struct Client {
     pub mac: String,
     pub ip: Ipv4Addr,
@@ -56,7 +56,7 @@ pub struct Client {
     pub up: u64,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 pub struct Known {
     pub mac: String,
     pub name: String,
@@ -66,7 +66,7 @@ pub struct Known {
     pub up: u64,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 pub struct LinkStatus {
     pub id: String,
     pub name: String,
@@ -75,7 +75,7 @@ pub struct LinkStatus {
     pub bytes: u64,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 pub struct Status {
     pub state: State,
     pub error: Option<String>,
@@ -94,7 +94,7 @@ pub struct Status {
     pub protected: bool,
     pub cut: bool,
     pub adapters: Vec<Adapter>,
-    pub band: Option<&'static str>,
+    pub band: Option<String>,
     /// Canal del Wi-Fi de la PC. Con una sola tarjeta, el hotspot emite en el mismo.
     pub channel: Option<u32>,
     pub clients: Vec<Client>,
@@ -109,7 +109,7 @@ pub struct Status {
     pub proxy_error: Option<String>,
 }
 
-/// Sin ayuda de Windows, tiempo sin enviar nada tras el que se da por ido a un dispositivo con dirección fijada.
+/// Si el Wi-Fi no lo identifica, tiempo sin enviar nada tras el que se da por ido a un dispositivo con dirección fijada.
 const QUIET: Duration = Duration::from_secs(600);
 
 /// Si un dispositivo sigue aquí. `station` es lo que dice el Wi-Fi, cuando lo identifica. Una dirección fijada no
@@ -134,7 +134,7 @@ struct Running {
     nat: Option<nat::Kind>,
     /// Evita reintentar sin fin si no se pudo volver a activar.
     nat_failed: bool,
-    /// Evita reintentar sin fin si Windows no deja cambiar el plan de energía.
+    /// Evita reintentar sin fin si no se pudo cambiar.
     power_failed: bool,
     wfp: Option<Wfp>,
     journal: Journal,
@@ -219,8 +219,7 @@ impl Drop for Running {
         self.gate = None;
         self.meter = None;
         if let Some(k) = self.nat.take() {
-            let ids: Vec<&str> = self.journal.ics.iter().map(String::as_str).collect();
-            nat::disable(k, &ids);
+            nat::disable(k, &mut self.journal);
         }
         if self.wfp.is_some() {
             let _ = nat::firewall(false);
@@ -253,10 +252,26 @@ fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
+/// Hora local, como «28/12 09:05:00».
+fn clock() -> String {
+    #[cfg(windows)]
+    let (d, m, h, min, s) = {
+        let t = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() };
+        (t.wDay, t.wMonth, t.wHour, t.wMinute, t.wSecond)
+    };
+    #[cfg(target_os = "linux")]
+    let (d, m, h, min, s) = unsafe {
+        let mut t: libc::tm = std::mem::zeroed();
+        libc::localtime_r(&libc::time(std::ptr::null_mut()), &mut t);
+        (t.tm_mday, t.tm_mon + 1, t.tm_hour, t.tm_min, t.tm_sec)
+    };
+    format!("{d:02}/{m:02} {h:02}:{min:02}:{s:02}")
+}
+
 /// Campos que no pueden cambiar sin volver a crear la red.
 fn structural(c: &Config) -> impl PartialEq {
     (
-        (c.mode, c.source.clone(), c.ssid.clone(), c.password.clone(), c.wired_adapter.clone()),
+        (c.mode, c.source.clone(), c.ssid.clone(), c.password.clone(), c.wired_adapter.clone(), c.band.clone()),
         (c.repeater_same_name, c.gateway(), c.metered, c.needs_own_dhcp(), c.combine, c.combine_port),
     )
 }
@@ -324,8 +339,7 @@ impl Engine {
                 // El estado de energía pertenece al hilo que lo pide, por eso se gestiona aquí.
                 let want = e.is_active() && lock(&e.cfg).prevent_sleep;
                 if want != awake {
-                    use windows::Win32::System::Power::*;
-                    unsafe { SetThreadExecutionState(if want { ES_CONTINUOUS | ES_SYSTEM_REQUIRED } else { ES_CONTINUOUS }) };
+                    power::keep_awake(want);
                     awake = want;
                 }
                 drop(e);
@@ -347,12 +361,11 @@ impl Engine {
     }
 
     pub fn log(&self, text: impl std::fmt::Display) {
-        let t = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() };
         let mut l = lock(&self.events);
         if l.len() == 300 {
             l.pop_front();
         }
-        l.push_back(format!("{:02}/{:02} {:02}:{:02}:{:02}  {text}", t.wDay, t.wMonth, t.wHour, t.wMinute, t.wSecond));
+        l.push_back(format!("{}  {text}", clock()));
     }
 
     /// Internet que tienen los dispositivos: por la red elegida, o por la que use la PC.
@@ -475,6 +488,11 @@ impl Engine {
         Ok(())
     }
 
+    /// Descarga la lista de anuncios y devuelve cuántos dominios tiene.
+    pub fn update_ads(&self) -> Res<usize> {
+        self.dns.download_list()
+    }
+
     pub fn qr(&self) -> Res<String> {
         let r = lock(&self.run);
         let r = r.as_ref().filter(|r| r.ap.is_some()).ok_or("Inicia el hotspot para ver el código.")?;
@@ -587,17 +605,10 @@ impl Engine {
             // Sin NAT no hay salida: es el corte de internet que Windows respeta siempre.
             if cfg.source != "none" && cfg.allow_internet != r.nat.is_some() {
                 if let Some(k) = r.nat.take() {
-                    let ids: Vec<&str> = r.journal.ics.iter().map(String::as_str).collect();
-                    nat::disable(k, &ids);
-                    r.journal.ics.clear();
+                    nat::disable(k, &mut r.journal);
                 } else if !r.nat_failed {
-                    match nat::enable(r.gateway, egress.as_ref(), &r.private.id) {
-                        Ok(k) => {
-                            r.nat = Some(k);
-                            if k == nat::Kind::Ics {
-                                r.journal.ics = egress.iter().map(|e| e.id.clone()).chain([r.private.id.clone()]).collect();
-                            }
-                        }
+                    match nat::enable(r.gateway, egress.as_ref(), &r.private.id, &mut r.journal) {
+                        Ok(k) => r.nat = Some(k),
                         Err(e) => {
                             r.nat_failed = true;
                             r.warnings.push(e);
@@ -611,13 +622,16 @@ impl Engine {
                     if net::set_forwarding(e.index, true) == Ok(false) {
                         r.journal.forwarding.push(e.id.clone());
                     }
-                    if kind == nat::Kind::Ics && r.egress.is_some() {
-                        r.journal.ics = vec![e.id.clone(), r.private.id.clone()];
-                        if let Err(x) = nat::ics(&e.id, &r.private.id) {
+                    if r.egress.is_some() {
+                        if let Err(x) = nat::moved(kind, e, &r.private.id, &mut r.journal) {
                             r.warnings.push(x);
                         }
                     }
                     r.journal.save();
+                    #[cfg(target_os = "linux")]
+                    if let Err(x) = nat::guard(&r.journal.forwarding, &r.private.id) {
+                        r.warnings.push(x);
+                    }
                     r.egress = Some(e.index);
                 }
             }
@@ -714,7 +728,7 @@ impl Engine {
         // Una red sin internet y con el DHCP de Windows no toca nada del sistema.
         let privileged = share || cfg.mode != Mode::Hotspot || cfg.needs_own_dhcp();
         if privileged && !self.elevated {
-            return Err("Compartir internet cambia la red de Windows. Abre la app como administrador.".into());
+            return Err(format!("Compartir internet cambia la red de {OS}. Abre la app como administrador."));
         }
         if cfg.custom_range {
             let own = if cfg.mode == Mode::Wired { cfg.wired_adapter.as_str() } else { "" };
@@ -729,7 +743,7 @@ impl Engine {
         }
         if self.elevated {
             r.wfp = Some(Wfp::open()?);
-            nat::firewall(true).map_err(|e| format!("Firewall de Windows: {e}"))?;
+            nat::firewall(true).map_err(|e| format!("Firewall de {OS}: {e}"))?;
         }
 
         if cfg.mode == Mode::Wired {
@@ -746,7 +760,7 @@ impl Engine {
                 w.mute_system_dhcp(&[Ipv4Addr::new(192, 168, 137, 1), r.gateway])?;
             }
             let taken = net::wifi_direct_in_use(&net::adapters()?);
-            r.ap = Some(SoftAp::start(&r.ssid, &r.password).map_err(|e| if taken { OTHER_AP.into() } else { e })?);
+            r.ap = Some(SoftAp::start(&r.ssid, &r.password, &cfg.band).map_err(|e| if taken { OTHER_AP.into() } else { e })?);
             r.private = wait_private()?;
         }
 
@@ -774,11 +788,7 @@ impl Engine {
         if share {
             let e = self.egress();
             if cfg.allow_internet {
-                let kind = nat::enable(r.gateway, e.as_ref(), &r.private.id)?;
-                r.nat = Some(kind);
-                if kind == nat::Kind::Ics {
-                    r.journal.ics = e.iter().map(|e| e.id.clone()).chain([r.private.id.clone()]).collect();
-                }
+                r.nat = Some(nat::enable(r.gateway, e.as_ref(), &r.private.id, &mut r.journal)?);
             }
             if !net::set_forwarding(r.private.index, true)? {
                 r.journal.forwarding.push(r.private.id.clone());
@@ -790,13 +800,13 @@ impl Engine {
         match self.retry(|| self.rt.block_on(Dns::start(r.gateway, 53, self.dns.clone()))) {
             Ok(d) => r.dns = Some(d),
             Err(e) if own || cfg.adblock || cfg.vpn_only || cfg.dns != "auto" => return Err(e),
-            Err(e) => r.warnings.push(format!("{e}. Se usa el DNS de Windows.")),
+            Err(e) => r.warnings.push(format!("{e}. Se usa el DNS de {OS}.")),
         }
         let mtu = self.egress().filter(|e| e.kind == Kind::Vpn).map(|_| 1420);
         let start = |passive| {
             // Por cable, ARP responde bien y así se sabe quién se desconecta.
             let pin = (cfg.mode != Mode::Wired).then_some(r.private.index);
-            Dhcp::start(dhcp::Settings { gateway: r.gateway, mtu, metered: cfg.metered, passive, pin }, self.dhcp.clone())
+            Dhcp::start(dhcp::Settings { gateway: r.gateway, mtu, metered: cfg.metered, passive, index: r.private.index, pin }, self.dhcp.clone())
         };
         if own {
             r.dhcp = Some(start(false)?);
@@ -806,7 +816,7 @@ impl Engine {
         }
         match Meter::start(r.gateway, &r.private.id, &net::mac(r.private.index)) {
             Ok(m) => {
-                match Gate::start(m.counts.clone()) {
+                match Gate::start(&r.private.id, m.counts.clone()) {
                     Ok(g) => r.gate = Some(g),
                     Err(e) => r.warnings.push(e),
                 }
@@ -867,7 +877,7 @@ impl Engine {
         self.refresh();
         match self.egress() {
             Some(e) if e.index != a.index => {
-                Err(format!("{} tiene prioridad sobre {} en Windows. Desconéctala o elige Automático.", e.name, a.name))
+                Err(format!("{} tiene prioridad sobre {} en {OS}. Desconéctala o elige Automático.", e.name, a.name))
             }
             _ => Ok(()),
         }
@@ -897,7 +907,7 @@ impl Engine {
             let _op = lock(&self.op);
             // Mientras se esperaba, pudo reiniciarse a mano.
             if dead() {
-                self.shutdown(State::Stopped, Some("Windows apagó el punto de acceso. Si usas otra app de hotspot, como Connectify, detén el suyo y vuelve a iniciar este.".into()));
+                self.shutdown(State::Stopped, Some(format!("{OS} apagó el punto de acceso. Si usas otra app de hotspot, detén el suyo y vuelve a iniciar este.")));
             }
             return;
         }
@@ -909,10 +919,29 @@ impl Engine {
         }
         if n % 15 == 0 {
             *lock(&self.channel) = wlan::channel();
+            #[cfg(target_os = "linux")]
+            self.keep();
         }
         self.measure();
         if n % 60 == 59 && self.is_running() {
             let _ = lock(&self.cfg).save();
+        }
+    }
+
+    /// Repone lo que otros programas hayan quitado: el paso en el cortafuegos y la prioridad de la red elegida,
+    /// que Linux olvida al reconectarla.
+    #[cfg(target_os = "linux")]
+    fn keep(&self) {
+        let list = lock(&self.adapters).0.clone();
+        let mut g = lock(&self.run);
+        let Some(r) = g.as_mut() else { return };
+        if let Some(w) = &mut r.wfp {
+            w.keep();
+        }
+        if let Some((id, _)) = &r.journal.metric {
+            if let Some(a) = list.iter().find(|a| a.id == *id && a.up && a.internet && Some(a.index) != r.egress) {
+                let _ = net::set_metric(a.index, Some(1));
+            }
         }
     }
 
@@ -938,7 +967,7 @@ impl Engine {
         }
         r.rates.clear();
         for (ip, s) in lock(&r.seen).iter_mut() {
-            let d = cfg.devices.entry(s.mac.clone()).or_insert_with(Device::default);
+            let d = cfg.devices.entry(s.mac.clone()).or_default();
             d.last_seen = now();
             if let Some(h) = names.get(&s.mac) {
                 d.hostname = h.clone();
@@ -992,6 +1021,8 @@ impl Engine {
             let metered = r.meter.is_some();
             let heard: HashMap<_, _> = r.heard.iter().map(|(ip, h)| (*ip, h.1.elapsed())).collect();
             let stations = r.ap.as_ref().map(SoftAp::stations).unwrap_or_default();
+            // Linux conoce a todos los asociados: el que falta se ha ido. Windows no identifica a algunos.
+            let missing = (cfg!(target_os = "linux") && r.ap.is_some()).then_some(false);
             std::thread::spawn(move || {
                 let mut list = net::neighbors(idx);
                 list.retain(|n| {
@@ -1000,7 +1031,7 @@ impl Engine {
                 net::poke(gw, list.iter().filter(|n| !n.permanent).map(|n| n.ip));
                 for n in list {
                     // Las direcciones fijas no caducan: quien sabe si el dispositivo se fue es el Wi-Fi.
-                    if present(stations.get(&n.mac).copied(), &n, metered, heard.get(&n.ip).copied()) {
+                    if present(stations.get(&n.mac).copied().or(missing), &n, metered, heard.get(&n.ip).copied()) {
                         let mut m = lock(&seen);
                         let since = m.get(&n.ip).filter(|s| s.mac == n.mac).map_or_else(now, |s| s.since);
                         m.insert(n.ip, Seen { mac: n.mac, last: Instant::now(), since });
@@ -1015,13 +1046,22 @@ impl Engine {
     }
 
     /// Guarda un informe para pedir ayuda. Sin contraseñas, nombre de la red, ni nombres o direcciones de dispositivos.
+    #[cfg(windows)]
     pub fn diagnostic(&self, version: &str) -> Res<std::path::PathBuf> {
+        let path = Config::dir().join("diagnostico.txt");
+        std::fs::create_dir_all(Config::dir()).map_err(|e| e.to_string())?;
+        // La marca inicial hace que cualquier editor de Windows lea bien las tildes.
+        let t = self.report(version).replace('\n', "\r\n");
+        std::fs::write(&path, format!("\u{feff}{t}")).map_err(|e| format!("No se pudo guardar el diagnóstico: {e}"))?;
+        Ok(path)
+    }
+
+    /// Texto del informe para pedir ayuda.
+    pub fn report(&self, version: &str) -> String {
         let (s, c) = (self.status(), self.config());
-        // Solo el número: el resto llega en la codificación de la consola, con las tildes rotas.
-        let windows = nat::run("cmd", &["/c", "ver"]).unwrap_or_default();
-        let windows = windows.trim_end_matches(']').rsplit(' ').next().unwrap_or_default();
+        let os = system_version();
         let wifi = lock(&self.run).as_ref().and_then(|r| r.ap.as_ref().map(SoftAp::stations)).unwrap_or_default();
-        let list = |l: &mut dyn Iterator<Item = String>| l.map(|x| format!("  {x}\r\n")).collect::<String>();
+        let list = |l: &mut dyn Iterator<Item = String>| l.map(|x| format!("  {x}\n")).collect::<String>();
         let nets = list(&mut lock(&self.adapters).0.iter().filter(|a| a.up).map(|a| {
             let ip = a.ipv4.map_or("sin IP".into(), |i| i.to_string());
             format!("{} | {} | {:?} | {ip} | DNS {:?} | internet: {}", a.name, a.desc, a.kind, a.dns, a.internet)
@@ -1029,17 +1069,13 @@ impl Engine {
         let warnings = list(&mut s.warnings.iter().cloned());
         let events = list(&mut lock(&self.events).iter().cloned());
         let source = if c.source == "auto" || c.source == "none" { &c.source } else { "elegido" };
-        let mut t = format!("DaleWifi Hotspot {version}\r\nWindows {windows}\r\nAdministrador: {}\r\n\r\n", s.elevated);
-        t += &format!("Estado: {:?}, activo {} s\r\nError: {}\r\n", s.state, s.uptime, s.error.as_deref().unwrap_or("ninguno"));
-        t += &format!("Dispositivos: {}, asociados al Wi-Fi: {} de {} identificados\r\nVPN: {}, internet cortado: {}\r\nBanda: {}\r\n", s.clients.len(), wifi.values().filter(|on| **on).count(), wifi.len(), s.protected, s.cut, s.band.unwrap_or("desconocida"));
+        let mut t = format!("DaleWifi Hotspot {version}\n{os}\nAdministrador: {}\n\n", s.elevated);
+        t += &format!("Estado: {:?}, activo {} s\nError: {}\n", s.state, s.uptime, s.error.as_deref().unwrap_or("ninguno"));
+        t += &format!("Dispositivos: {}, asociados al Wi-Fi: {} de {} identificados\nVPN: {}, internet cortado: {}\nBanda: {}\n", s.clients.len(), wifi.values().filter(|on| **on).count(), wifi.len(), s.protected, s.cut, s.band.as_deref().unwrap_or("desconocida"));
         t += &format!("Ajustes: modo {:?}, origen {source}, internet {}, acceso a la PC {}, anuncios {}, solo VPN {}, DNS {}, ", c.mode, c.allow_internet, c.allow_lan, c.adblock, c.vpn_only, c.dns);
-        t += &format!("rango propio {}, ahorro de datos {}, combinar {}, pausa sin internet {}, Wi-Fi sin ahorro {}\r\n", c.custom_range, c.metered, c.combine, c.pause_offline, c.wifi_full_power);
-        t += &format!("\r\nAvisos:\r\n{warnings}\r\nAdaptadores:\r\n{nets}\r\nSucesos:\r\n{events}");
-        let path = Config::dir().join("diagnostico.txt");
-        std::fs::create_dir_all(Config::dir()).map_err(|e| e.to_string())?;
-        // La marca inicial hace que cualquier editor de Windows lea bien las tildes.
-        std::fs::write(&path, format!("\u{feff}{t}")).map_err(|e| format!("No se pudo guardar el diagnóstico: {e}"))?;
-        Ok(path)
+        t += &format!("rango propio {}, ahorro de datos {}, combinar {}, pausa sin internet {}, Wi-Fi sin ahorro {}\n", c.custom_range, c.metered, c.combine, c.pause_offline, c.wifi_full_power);
+        t += &format!("\nAvisos:\n{warnings}\nAdaptadores:\n{nets}\nSucesos:\n{events}");
+        t
     }
 
     pub fn status(&self) -> Status {
@@ -1108,7 +1144,7 @@ impl Engine {
             carrier,
             adapters: adapters.into_iter().filter(|a| !matches!(a.kind, Kind::Hotspot | Kind::Virtual)).collect(),
             channel,
-            band: channel.map(|c| if c <= 14 { "2,4 GHz" } else { "5 GHz" }),
+            band: channel.map(|c| if c <= 14 { "2,4 GHz" } else { "5 GHz" }.to_string()),
             clients,
             previous,
             down_rate: r.map_or(0, |r| r.rate.down),
@@ -1136,6 +1172,21 @@ impl Engine {
     }
 }
 
+fn system_version() -> String {
+    #[cfg(windows)]
+    {
+        // Solo el número: el resto llega en la codificación de la consola, con las tildes rotas.
+        let t = nat::run("cmd", &["/c", "ver"]).unwrap_or_default();
+        format!("Windows {}", t.trim_end_matches(']').rsplit(' ').next().unwrap_or_default())
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let os = std::fs::read_to_string("/etc/os-release").unwrap_or_default();
+        let name = os.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=")).unwrap_or("Linux").trim_matches('"');
+        format!("{name}, kernel {}", nat::run("uname", &["-r"]).unwrap_or_default())
+    }
+}
+
 /// Red conectada con el mismo rango que tendría el hotspot: la PC no sabría por cuál de las dos salir.
 fn same_range<'a>(all: &'a [Adapter], gateway: Ipv4Addr, own: &str) -> Option<&'a Adapter> {
     all.iter().find(|a| a.up && a.kind != Kind::Hotspot && a.id != own && a.ipv4.is_some_and(|i| i.octets()[..3] == gateway.octets()[..3]))
@@ -1144,18 +1195,19 @@ fn same_range<'a>(all: &'a [Adapter], gateway: Ipv4Addr, own: &str) -> Option<&'
 /// Windows solo deja un punto de acceso Wi-Fi Direct a la vez.
 const OTHER_AP: &str = "Otra app ya tiene un hotspot encendido, como Connectify o la zona con cobertura inalámbrica de Windows. Detén el suyo y vuelve a iniciar este.";
 
-/// Espera a que Windows active el adaptador virtual y le ponga dirección.
+/// Espera a que el sistema active el adaptador virtual y, en Windows, le ponga dirección.
 fn wait_private() -> Res<Adapter> {
     for _ in 0..40 {
         let found = net::adapters()?
             .into_iter()
-            .find(|a| a.kind == Kind::Hotspot && a.up && a.ipv4.is_some_and(|i| !i.is_link_local()));
+            // En Linux la dirección la pone después esta app.
+            .find(|a| a.kind == Kind::Hotspot && a.up && (cfg!(target_os = "linux") || a.ipv4.is_some_and(|i| !i.is_link_local())));
         if let Some(a) = found {
             return Ok(a);
         }
         std::thread::sleep(Duration::from_millis(400));
     }
-    Err("Windows no asignó dirección al hotspot. Reinicia el Wi-Fi e inténtalo otra vez.".into())
+    Err(format!("{OS} no activó el adaptador del hotspot. Reinicia el Wi-Fi e inténtalo otra vez."))
 }
 
 #[cfg(test)]

@@ -1,9 +1,12 @@
 //! Mide los límites de velocidad con tráfico reenviado real. Requiere administrador.
 //! `regula <salida> <ip del equipo> <kB/s> <puerta> <parte del nombre del adaptador>`
 //! El equipo debe estar descargando y subiendo durante la prueba (sirve una distribución de WSL).
+#[cfg(windows)]
 use hotspot_core::{limit::Gate, net, traffic::{Count, Meter}};
+#[cfg(windows)]
 use std::{io::Write, net::Ipv4Addr, thread::sleep, time::Duration};
 
+#[cfg(windows)]
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     let log = format!("{}.error", a[1]);
@@ -14,7 +17,7 @@ fn main() {
     let ad = net::adapters().unwrap().into_iter().find(|x| x.name.contains(&a[5])).expect("no existe el adaptador");
     say(format!("adaptador {} {}", ad.name, ad.id));
     let m = Meter::start(gw, &ad.id, &net::mac(ad.index)).unwrap();
-    let gate = Gate::start(m.counts.clone()).unwrap();
+    let gate = Gate::start("", m.counts.clone()).unwrap();
     let mac = net::neighbors(ad.index).into_iter().find(|n| n.ip == ip).map(|n| net::parse_mac(&n.mac)).expect("sin MAC");
     say(format!("mac {mac:02X?}"));
     let total = || m.counts.lock().unwrap().get(&ip).copied().unwrap_or_default();
@@ -46,3 +49,5 @@ fn main() {
     }
     say(format!("puntos {}\nfin", m.points()));
 }
+#[cfg(not(windows))]
+fn main() {}

@@ -1,0 +1,43 @@
+{
+  "productName": "dalewifi-hotspot",
+  "bundle": {
+    "targets": ["deb", "rpm"],
+    "icon": ["icons/icon.png"],
+    "category": "Utility",
+    "longDescription": "Convierte esta PC en un punto de acceso Wi-Fi que comparte su internet o su VPN. Muestra los dispositivos conectados y permite limitarlos, bloquearlos o aislarlos, quitar anuncios y combinar redes.",
+    "linux": {
+      "deb": {
+        "section": "net",
+        "depends": ["hostapd", "nftables", "iproute2", "iw", "polkitd | policykit-1", "systemd"],
+        "recommends": ["network-manager"],
+        "desktopTemplate": "../packaging/linux/dalewifi-hotspot.desktop",
+        "files": {
+          "/usr/lib/dalewifi/dalewifi-service": "../target/linux/dalewifi-service",
+          "/usr/lib/systemd/system/dalewifi.socket": "../packaging/linux/dalewifi.socket",
+          "/usr/lib/systemd/system/dalewifi.service": "../packaging/linux/dalewifi.service",
+          "/usr/share/polkit-1/actions/io.github.alexeiare21.dalewifi.policy": "../packaging/linux/io.github.alexeiare21.dalewifi.policy",
+          "/usr/lib/NetworkManager/conf.d/90-dalewifi.conf": "../packaging/linux/networkmanager.conf",
+          "/usr/share/doc/dalewifi-hotspot/copyright": "../LICENSE"
+        },
+        "postInstallScript": "../packaging/linux/postinst.sh",
+        "preRemoveScript": "../packaging/linux/prerm.sh",
+        "postRemoveScript": "../packaging/linux/postrm.sh"
+      },
+      "rpm": {
+        "depends": ["hostapd", "nftables", "iproute", "iproute-tc", "iw", "polkit", "systemd"],
+        "recommends": ["NetworkManager"],
+        "desktopTemplate": "../packaging/linux/dalewifi-hotspot.desktop",
+        "files": {
+          "/usr/lib/dalewifi/dalewifi-service": "../target/linux/dalewifi-service",
+          "/usr/lib/systemd/system/dalewifi.socket": "../packaging/linux/dalewifi.socket",
+          "/usr/lib/systemd/system/dalewifi.service": "../packaging/linux/dalewifi.service",
+          "/usr/share/polkit-1/actions/io.github.alexeiare21.dalewifi.policy": "../packaging/linux/io.github.alexeiare21.dalewifi.policy",
+          "/usr/lib/NetworkManager/conf.d/90-dalewifi.conf": "../packaging/linux/networkmanager.conf"
+        },
+        "postInstallScript": "../packaging/linux/postinst.sh",
+        "preRemoveScript": "../packaging/linux/prerm.sh",
+        "postRemoveScript": "../packaging/linux/postrm.sh"
+      }
+    }
+  }
+}

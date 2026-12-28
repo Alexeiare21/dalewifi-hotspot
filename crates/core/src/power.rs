@@ -74,6 +74,11 @@ pub fn restore(s: &Saved) {
     }
 }
 
+/// Evita que la PC se suspenda. Windows lo asocia al hilo que lo pide: hay que llamarla siempre desde el mismo.
+pub fn keep_awake(on: bool) {
+    unsafe { SetThreadExecutionState(if on { ES_CONTINUOUS | ES_SYSTEM_REQUIRED } else { ES_CONTINUOUS }) };
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

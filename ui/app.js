@@ -56,6 +56,14 @@ function redraw(node, key, make) {
 
 /* Ajustes */
 const SECTION = { combine: "combine", combine_port: "combine", members: "combine", dns: "prefs", dns_custom: "prefs", custom_range: "prefs", subnet: "prefs", metered: "prefs", autostart: "prefs", start_on_launch: "prefs", prevent_sleep: "prefs", wifi_full_power: "prefs", pause_offline: "prefs", notify: "prefs", theme: "prefs" };
+/** Textos que cambian fuera de Windows. */
+const LINUX = {
+  "Mostrar avisos de Windows": "Mostrar avisos en el escritorio",
+  "Abrir con Windows": "Abrir al iniciar sesión",
+  "Como Windows": "Como el sistema",
+  "La lista de adaptadores de Windows, para ver qué está conectado.": "Los ajustes de red del escritorio, para ver qué está conectado.",
+};
+let linux = false;
 const NAMES = { hotspot: "Hotspot", devices: "Dispositivos", combine: "Combinar", prefs: "Preferencias" };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** Secciones con cambios sin guardar. */
@@ -70,7 +78,7 @@ function check() {
   const n = new TextEncoder().encode(cfg.ssid).length, p = cfg.password, port = cfg.combine_port;
   const wifi = cfg.mode === "hotspot", ip = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
   const list = [
-    ["hotspot", "#ssid", "#ssid-hint", wifi && (n === 0 ? "Escribe un nombre." : n > 32 && `Demasiado largo: ${n} de 32 bytes. Cada emoji ocupa 4.`), st?.band ? `La PC usa la banda de ${st.band}; el hotspot suele compartirla.` : ""],
+    ["hotspot", "#ssid", "#ssid-hint", wifi && (n === 0 ? "Escribe un nombre." : n > 32 && `Demasiado largo: ${n} de 32 bytes. Cada emoji ocupa 4.`), st?.band && !linux ? `La PC usa la banda de ${st.band}; el hotspot suele compartirla.` : ""],
     ["hotspot", "#password", "#pass-hint", wifi && (p.length < 8 ? `Faltan ${8 - p.length} para el mínimo de 8 caracteres.` : p.length > 63 ? "Máximo 63 caracteres." : /[^ -~]/.test(p) && "Usa letras sin tilde, números y símbolos.")],
     ["combine", "#port", "#port-hint", !(port >= 1024 && port <= 65535) && "Elige un puerto entre 1024 y 65535."],
     ["prefs", "#dns-custom", "#dns-hint", cfg.dns === "custom" && !cfg.dns_custom.split(/[ ,;]+/).some((x) => ip.test(x)) && "Escribe al menos una dirección, por ejemplo 1.1.1.1."],
@@ -295,7 +303,7 @@ function devicePage(mac, live) {
   const limit = toggle("Limitar velocidad", "", (on) => { const d = stored(mac); set(!on || d.limit_down || d.limit_up ? { limited: on, limit_down: d.limit_down, limit_up: d.limit_up } : { limited: on, limit_down: 10000, limit_up: 2000 }); });
   const down = limitGroup(mac, "down"), up = limitGroup(mac, "up"), groups = el("div", { className: "limits" }, down.node, up.node);
   const priority = toggle("Alta prioridad", "Cuando use internet, los demás le ceden paso.", (on) => set({ priority: on }));
-  const isolated = toggle("Aislar de esta PC", "Conserva internet, pero no abre carpetas ni programas de esta PC. Sí puede ver otros equipos de tu red.", (on) => set({ isolated: on }));
+  const isolated = toggle("Aislar de esta PC", linux ? "Conserva internet, pero no abre nada de esta PC ni de los demás equipos de tu red." : "Conserva internet, pero no abre carpetas ni programas de esta PC. Sí puede ver otros equipos de tu red.", (on) => set({ isolated: on }));
   const name = el("input", { id: "d-name", maxLength: 40, autocomplete: "off", spellcheck: false, oninput: () => set({ name: name.value }) });
   const ip = el("input", { id: "d-ip", autocomplete: "off", spellcheck: false, "aria-describedby": "d-ip-hint", oninput: () => set({ fixed_ip: ip.value.trim() }) });
   const ipHint = el("p", { className: "hint bad", id: "d-ip-hint" });
@@ -328,7 +336,7 @@ function devicePage(mac, live) {
       list.forEach(([a, b], i) => { facts.children[2 * i].textContent = a; if (facts.children[2 * i + 1].textContent !== b) facts.children[2 * i + 1].textContent = b; });
       if (live) s.show(mac);
       limit.input.checked = c.limited; groups.hidden = !c.limited;
-      limit.node.querySelector("small").textContent = live && !st.per_device ? "Windows no deja medir el tráfico en esta PC, así que el límite no actuará." : "Al pasarse, la conexión del dispositivo se pausa por instantes.";
+      limit.node.querySelector("small").textContent = live && !st.per_device ? "No se puede medir el tráfico en esta PC, así que el límite no actuará." : "Al pasarse, la conexión del dispositivo se pausa por instantes.";
       down.sync(c); up.sync(c);
       priority.input.checked = c.priority; isolated.input.checked = c.isolated;
       if (name !== document.activeElement) name.value = c.name;
@@ -423,7 +431,7 @@ function drawLive() {
   if (!on) return;
   const [down, up] = chart.show("down", "up");
   $("#peak").textContent = `Máximo ↓ ${rate(down)} ↑ ${rate(up)}`;
-  $("#channel").textContent = st.channel ? `${st.channel} (${st.band}), el de la Wi‑Fi de esta PC` : "Lo elige Windows";
+  $("#channel").textContent = st.channel ? `${st.channel} (${st.band})${linux ? "" : ", el de la Wi‑Fi de esta PC"}` : linux ? "Automático" : "Lo elige Windows";
   $("#ads-row").hidden = !saved.adblock;
   $("#live-ads").textContent = num(st.ads_blocked, 0);
   $("#live-facts").hidden = !wifi && !saved.adblock;
@@ -563,8 +571,22 @@ $("#update-ads").addEventListener("click", async (e) => {
 $("#power").addEventListener("click", () => power(["running", "paused"].includes(st.state) ? "stop" : "start"));
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", layout);
 
+/** En Linux los ajustes los tiene el servicio; si no responde, se dice por qué y se vuelve a intentar. */
+async function load() {
+  for (;;) {
+    try { return await invoke("config"); } catch (e) {
+      $("#notices").replaceChildren(el("div", { className: "notice bad" }, el("span", {}, String(e))));
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  }
+}
 (async () => {
-  saved = await invoke("config");
+  linux = await invoke("system") === "linux";
+  if (linux) {
+    $$(".os").forEach((n) => { n.textContent = LINUX[n.textContent] || n.textContent; });
+    $("#band-field").hidden = false;
+  }
+  saved = await load();
   cfg = structuredClone(saved);
   fill();
   invoke("version").then((v) => { $("#version").textContent = `DaleWifi Hotspot ${v}`; });

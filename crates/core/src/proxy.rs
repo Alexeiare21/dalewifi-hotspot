@@ -94,12 +94,7 @@ impl Shared {
 async fn dial(l: &Link, to: SocketAddrV4) -> io::Result<TcpStream> {
     let s = TcpSocket::new_v4()?;
     // Fija la interfaz de salida aunque la tabla de rutas prefiera otra.
-    use std::os::windows::io::AsRawSocket;
-    use windows::Win32::Networking::WinSock::{setsockopt, IPPROTO_IP, IP_UNICAST_IF, SOCKET};
-    let idx = l.index.to_be_bytes();
-    if unsafe { setsockopt(SOCKET(s.as_raw_socket() as usize), IPPROTO_IP.0, IP_UNICAST_IF, Some(&idx)) } != 0 {
-        return Err(io::Error::last_os_error());
-    }
+    crate::net::bind_to(&s, l.index)?;
     s.bind(SocketAddr::from((l.ip, 0)))?;
     timeout(Duration::from_secs(6), s.connect(to.into())).await.map_err(|_| io::ErrorKind::TimedOut)?
 }

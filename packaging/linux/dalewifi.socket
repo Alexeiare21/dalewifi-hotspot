@@ -1,0 +1,11 @@
+[Unit]
+Description=Acceso al servicio de DaleWifi Hotspot
+
+[Socket]
+ListenStream=/run/dalewifi.sock
+# Cualquiera puede conectarse; quién puede dar órdenes lo decide polkit.
+SocketMode=0666
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

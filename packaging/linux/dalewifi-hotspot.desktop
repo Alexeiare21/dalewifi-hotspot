@@ -1,0 +1,22 @@
+[Desktop Entry]
+Type=Application
+Name=DaleWifi Hotspot
+Comment=Share this computer's internet or VPN over Wi-Fi
+Comment[es]=Comparte por Wi-Fi el internet o la VPN de esta PC
+Exec=dalewifi-hotspot
+Icon=dalewifi-hotspot
+Terminal=false
+Categories=Network;
+Keywords=hotspot;wifi;vpn;router;tethering;
+StartupWMClass=dalewifi-hotspot
+Actions=toggle;quit;
+
+[Desktop Action toggle]
+Name=Start or stop the hotspot
+Name[es]=Iniciar o detener el hotspot
+Exec=dalewifi-hotspot --toggle
+
+[Desktop Action quit]
+Name=Quit
+Name[es]=Salir
+Exec=dalewifi-hotspot --quit

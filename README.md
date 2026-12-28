@@ -4,7 +4,7 @@
 
 # DaleWifi Hotspot
 
-**Comparte el internet de tu PC con Windows 11, también cuando sale por una VPN.**
+**Comparte el internet de tu PC con Windows 11 o Linux, también cuando sale por una VPN.**
 
 Código QR · VPN con corte automático · control por dispositivo · bloqueo de anuncios · sin cuentas ni suscripción
 
@@ -12,6 +12,7 @@ Código QR · VPN con corte automático · control por dispositivo · bloqueo de
 [![Descargas](https://img.shields.io/github/downloads/Alexeiare21/dalewifi-hotspot/total?color=006adc&label=descargas)](https://github.com/Alexeiare21/dalewifi-hotspot/releases)
 [![Licencia](https://img.shields.io/github/license/Alexeiare21/dalewifi-hotspot?color=006adc&label=licencia)](LICENSE)
 ![Windows 11](https://img.shields.io/badge/Windows-11-006adc)
+![Linux](https://img.shields.io/badge/Linux-.deb_.rpm_.tar.gz-006adc)
 ![Rust](https://img.shields.io/badge/Rust-Tauri_2-b7410e)
 
 **Español** · [English](README.en.md)
@@ -25,7 +26,7 @@ Código QR · VPN con corte automático · control por dispositivo · bloqueo de
 
 ## Por qué existe
 
-La zona con cobertura inalámbrica de Windows no deja elegir qué dispositivo usa internet, ni cuánto, ni qué pasa si se cae la VPN. DaleWifi Hotspot añade ese control: tu teléfono, tu consola y tu televisor salen por la conexión de la PC, incluida la VPN, sin instalar nada en ellos.
+El punto de acceso que traen Windows y los escritorios de Linux no deja elegir qué dispositivo usa internet, ni cuánto, ni qué pasa si se cae la VPN. DaleWifi Hotspot añade ese control: tu teléfono, tu consola y tu televisor salen por la conexión de la PC, incluida la VPN, sin instalar nada en ellos.
 
 ## Funciones
 
@@ -46,15 +47,15 @@ La zona con cobertura inalámbrica de Windows no deja elegir qué dispositivo us
 
 - Bloqueo de anuncios por DNS y DNS a elegir.
 - Pausa cuando la PC se queda sin internet y vuelta automática.
-- Avisos de Windows cuando se conecta alguien o se cae la VPN.
+- Avisos en el escritorio cuando se conecta alguien o se cae la VPN.
 - **Combinar**: reparte las conexiones entre varias redes con un proxy SOCKS5 y HTTP.
-- Tema claro y oscuro. Todo cambio en la red de Windows se deshace al detener.
+- Tema claro y oscuro. Todo cambio en la red del sistema se deshace al detener.
 
 ## Secciones de la app
 
 La cabecera se ve en todas las secciones: el recorrido de internet hasta tus dispositivos, la velocidad del momento y cuántos hay conectados. Debajo están las cuatro secciones: [Hotspot](#hotspot), [Dispositivos](#dispositivos), [Combinar](#combinar) y [Preferencias](#preferencias).
 
-<sub>Las capturas usan datos de ejemplo.</sub>
+<sub>Las capturas son de Windows y usan datos de ejemplo. En Linux las secciones son las mismas; además, en los ajustes del hotspot se elige la banda.</sub>
 
 ### Hotspot
 
@@ -166,6 +167,8 @@ La cabecera se ve en todas las secciones: el recorrido de internet hasta tus dis
 
 ## Instalar
 
+### Windows
+
 Necesitas Windows 11 de 64 bits, permisos de administrador y una tarjeta Wi-Fi compatible con Wi-Fi Direct.
 
 1. Descarga el ZIP desde [la última versión](https://github.com/Alexeiare21/dalewifi-hotspot/releases/latest) y extráelo.
@@ -177,12 +180,33 @@ Necesitas Windows 11 de 64 bits, permisos de administrador y una tarjeta Wi-Fi c
 > El instalador no está firmado, así que Windows puede mostrar «Windows protegió su PC». Si lo descargaste de esta página, pulsa **Más información** y **Ejecutar de todas formas**. Cada versión incluye `SHA256SUMS.txt` para comprobar que el archivo es el original:
 >
 > ```powershell
-> Get-FileHash .\DaleWifi-Hotspot-1.0.0.zip
+> Get-FileHash .\DaleWifi-Hotspot-*.zip
 > ```
 
 Apaga antes la zona con cobertura inalámbrica móvil de Windows: las dos usan la misma tarjeta.
 
 Para desinstalar, ve a **Configuración > Aplicaciones**. El desinstalador detiene el hotspot y deja la red como estaba.
+
+### Linux (beta)
+
+> [!IMPORTANT]
+> La versión de Linux se ha probado en Ubuntu 24.04 con tarjetas Wi-Fi simuladas, todavía no con una tarjeta real. El paquete `.rpm` aún no se ha probado instalado.
+
+Necesitas un sistema de 64 bits con systemd y una tarjeta Wi-Fi que pueda crear puntos de acceso. Lo sabrás si esta orden muestra `* AP`:
+
+```bash
+iw list | grep -A 10 "Supported interface modes"
+```
+
+| Distribución | Archivo de [la última versión](https://github.com/Alexeiare21/dalewifi-hotspot/releases/latest) | Cómo se instala |
+|---|---|---|
+| Ubuntu 24.04, Debian 13, Mint 22 o posteriores | `.deb` | `sudo apt install ./dalewifi-hotspot_*_amd64.deb` |
+| Fedora | `.rpm` | `sudo dnf install ./dalewifi-hotspot-*.x86_64.rpm` |
+| Arch y otras | `.tar.gz` | Extráelo y ejecuta `sudo ./instalar.sh` |
+
+Después abre **DaleWifi Hotspot** desde el menú de aplicaciones. No pide contraseña: la red la maneja un servicio del sistema que solo obedece a quien tiene la sesión abierta en esa PC, o a un administrador.
+
+Para desinstalar: `sudo apt remove dalewifi-hotspot`, `sudo dnf remove dalewifi-hotspot` o `sudo ./instalar.sh --quitar`.
 
 ## Uso
 
@@ -190,41 +214,57 @@ Cerrar la ventana deja la app en la bandeja, junto al reloj. **Salir**, en ese i
 
 Los ajustes se aplican al pulsar **Guardar** (o Ctrl+S). Bloquear y Olvidar un dispositivo actúan al momento.
 
-Desde una terminal de administrador:
+En Windows, desde una terminal de administrador:
 
 ```powershell
 & "C:\Program Files\DaleWifi Hotspot\dalewifi-hotspot.exe" --start
 ```
 
-También acepta `--stop`, `--toggle` y `--quit`.
+En Linux, `dalewifi-hotspot --start` con tu usuario. También acepta `--stop`, `--toggle` y `--quit`.
 
 ## Preguntas
 
 **¿Por qué pide permisos de administrador?**
-Windows los exige para crear la red, repartir internet y filtrar dispositivos.
+Windows los exige para crear la red, repartir internet y filtrar dispositivos. En Linux solo hacen falta para instalar: la ventana corre con tu usuario y un servicio aparte cambia la red.
 
 **¿Envía mis datos a algún sitio?**
-No hay cuentas, anuncios ni estadísticas. Los ajustes y la contraseña del Wi-Fi se guardan en tu PC, en `%LOCALAPPDATA%\DaleWifi`. La app solo se conecta a internet por su cuenta para tres cosas: resolver el DNS de tus dispositivos, descargar la lista de anuncios cuando lo pides y comprobar si hay conexión, si activas la pausa automática.
+No hay cuentas, anuncios ni estadísticas. Los ajustes y la contraseña del Wi-Fi se guardan en tu PC: en `%LOCALAPPDATA%\DaleWifi`, o en `/var/lib/dalewifi` en Linux, donde solo puede leerlos el administrador. La app solo se conecta a internet por su cuenta para tres cosas: resolver el DNS de tus dispositivos, descargar la lista de anuncios cuando lo pides y comprobar si hay conexión, si activas la pausa automática.
 
 **¿Cuántos dispositivos admite?**
-Los que permita la tarjeta Wi-Fi. La Realtek RTL8852BE, por ejemplo, admite 8. Puedes ver el tuyo con `netsh wlan show wirelesscapabilities`.
+Los que permita la tarjeta Wi-Fi. La Realtek RTL8852BE, por ejemplo, admite 8. Puedes ver el tuyo con `netsh wlan show wirelesscapabilities` en Windows o `iw list` en Linux.
 
 **¿Funciona en Windows 10?**
 No se ha probado.
 
+**¿Hay AppImage o Flatpak?**
+No. La app necesita instalar un servicio del sistema para manejar la red, y esos formatos no lo permiten.
+
 ## Límites
 
 - **Combinar** reparte conexiones distintas; una sola descarga no va más rápido que su red. Para eso hace falta un servidor.
+- La interfaz está solo en español.
+
+**En Windows:**
+
 - No deja elegir la banda: suele usar la misma que la PC.
 - El límite de velocidad funciona a pulsos: la media es la que pides, pero no es constante.
 - Aislar un dispositivo protege tu PC, no a otros equipos de tu red local.
 - Entre la caída de la VPN y el corte puede pasar un instante.
-- La interfaz está solo en español.
-- Se ha probado en un único equipo, con una tarjeta Realtek RTL8852BE. Si algo falla en el tuyo, [cuéntalo](https://github.com/Alexeiare21/dalewifi-hotspot/issues). En **Preferencias** puedes generar un archivo de diagnóstico sin contraseñas ni nombres de dispositivos; revísalo antes de adjuntarlo, porque incluye los nombres de tus adaptadores y VPN.
+- Se ha probado en un único equipo, con una tarjeta Realtek RTL8852BE.
+
+**En Linux:**
+
+- Si la PC está conectada por Wi-Fi con la misma tarjeta, el hotspot usa el canal de esa red. Algunas tarjetas no pueden hacer las dos cosas a la vez; la app lo dice.
+- Si el router cambia de canal, reinicia el hotspot para seguirlo.
+- Si la PC no está conectada por Wi-Fi al iniciar el hotspot, no podrá conectarse a una red Wi-Fi con esa tarjeta hasta que lo detengas.
+- El hotspot sigue en marcha al cerrar la sesión. Para apagarlo, pulsa **Detener** o **Salir**.
+- Se ha probado en Ubuntu 24.04 con tarjetas Wi-Fi simuladas, todavía no con una tarjeta real.
+
+Si algo falla en el tuyo, [cuéntalo](https://github.com/Alexeiare21/dalewifi-hotspot/issues). En **Preferencias** puedes generar un archivo de diagnóstico sin contraseñas ni nombres de dispositivos; revísalo antes de adjuntarlo, porque incluye los nombres de tus adaptadores y VPN.
 
 ## Compilar
 
-Necesitas [Rust](https://rustup.rs) y [Node.js](https://nodejs.org).
+En Windows necesitas [Rust](https://rustup.rs) y [Node.js](https://nodejs.org).
 
 ```powershell
 cargo test -p hotspot-core                                        # pruebas del motor
@@ -233,11 +273,19 @@ npx @tauri-apps/cli@2.13.1 build --features release-app           # instalador e
 node .claude/ui-server.js                                         # interfaz con datos de ejemplo en localhost:4173/?on
 ```
 
+En Linux, este guion pasa las pruebas y deja los tres paquetes en `dist/linux`. Las bibliotecas que hacen falta están anotadas al principio del archivo.
+
+```bash
+sh packaging/linux/compilar.sh
+```
+
 | Carpeta | Contenido |
 |---|---|
 | `crates/core` | Motor de red en Rust: punto de acceso, NAT, DHCP, DNS, filtros y proxy |
+| `crates/service` | Servicio de Linux que maneja la red |
 | `app` | Ventana, bandeja e instalador (Tauri 2) |
 | `ui` | Interfaz en HTML, CSS y JavaScript, sin dependencias |
+| `packaging/linux` | Servicio, permisos y guiones de los paquetes de Linux |
 | `docs` | [Arquitectura y decisiones](docs/ARQUITECTURA.md) |
 
 Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).

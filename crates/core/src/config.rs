@@ -52,7 +52,7 @@ impl Device {
 }
 
 /// Lo que se puede cambiar de un dispositivo desde la interfaz.
-#[derive(Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(default)]
 pub struct DeviceEdit {
     pub name: String,
@@ -80,10 +80,12 @@ pub struct Member {
 #[serde(default)]
 pub struct Config {
     pub mode: Mode,
-    /// "auto", "none" o el GUID de un adaptador.
+    /// "auto", "none" o el identificador de un adaptador.
     pub source: String,
     pub ssid: String,
     pub password: String,
+    /// "auto", "2" o "5". Solo en Linux: Wi-Fi Direct no deja elegirla.
+    pub band: String,
     pub wired_adapter: String,
     pub repeater_same_name: bool,
     pub allow_internet: bool,
@@ -105,7 +107,7 @@ pub struct Config {
     pub wifi_full_power: bool,
     /// Apaga la red si la PC pierde internet y la enciende al volver.
     pub pause_offline: bool,
-    /// Avisos de Windows.
+    /// Avisos del sistema.
     pub notify: bool,
     pub theme: String,
     pub combine: bool,
@@ -121,6 +123,7 @@ impl Default for Config {
             source: "auto".into(),
             ssid: "DaleWifi".into(),
             password: random_password(),
+            band: "auto".into(),
             wired_adapter: String::new(),
             repeater_same_name: false,
             allow_internet: true,
@@ -160,6 +163,13 @@ pub fn random_password() -> String {
 }
 
 impl Config {
+    /// La pone systemd con `StateDirectory`. Solo puede leerla root: guarda la contraseña.
+    #[cfg(target_os = "linux")]
+    pub fn dir() -> PathBuf {
+        std::env::var_os("STATE_DIRECTORY").map_or_else(|| "/var/lib/dalewifi".into(), PathBuf::from)
+    }
+
+    #[cfg(windows)]
     pub fn dir() -> PathBuf {
         let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
         base.join("DaleWifi")
@@ -182,6 +192,8 @@ impl Config {
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let tmp = dir.join("config.tmp");
         std::fs::write(&tmp, serde_json::to_vec_pretty(self).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        #[cfg(target_os = "linux")]
+        let _ = std::fs::set_permissions(&tmp, std::os::unix::fs::PermissionsExt::from_mode(0o600));
         std::fs::rename(&tmp, dir.join("config.json")).map_err(|e| format!("No se pudo guardar la configuración: {e}"))
     }
 
@@ -232,14 +244,14 @@ impl Config {
     pub fn gateway(&self) -> Ipv4Addr {
         let [a, b, c] = if self.custom_range { self.subnet_base().unwrap_or([192, 168, 137]) } else { [192, 168, 137] };
         // Windows ya ocupa .1 con su propio DHCP en esa red; el de la app usa .2 para no chocar.
-        let shared = [a, b, c] == [192, 168, 137] && self.mode != Mode::Wired && self.needs_own_dhcp();
+        let shared = cfg!(windows) && [a, b, c] == [192, 168, 137] && self.mode != Mode::Wired && self.needs_own_dhcp();
         Ipv4Addr::new(a, b, c, if shared { 2 } else { 1 })
     }
 
     /// El DHCP de Windows entrega dirección y router, pero ningún DNS: el móvil se conecta y no abre nada.
     /// Solo sirve cuando no se comparte internet. Tampoco admite rango, IP fijas ni aviso de datos limitados.
     pub fn needs_own_dhcp(&self) -> bool {
-        self.source != "none" || self.custom_range || self.metered || self.mode == Mode::Wired || self.devices.values().any(|d| d.fixed_ip.is_some())
+        cfg!(target_os = "linux") || self.source != "none" || self.custom_range || self.metered || self.mode == Mode::Wired || self.devices.values().any(|d| d.fixed_ip.is_some())
     }
 
     /// Servidores DNS elegidos, o `None` si se usan los de la PC.
@@ -311,6 +323,14 @@ mod tests {
         assert_eq!(wifi_uri("a;b", "x:\"y\\"), "WIFI:T:WPA;S:a\\;b;P:x\\:\\\"y\\\\;;");
     }
     #[test]
+    #[cfg(target_os = "linux")]
+    fn en_linux_siempre_hay_dhcp_propio() {
+        let c = Config { source: "none".into(), ..Default::default() };
+        assert!(c.needs_own_dhcp());
+        assert_eq!(c.gateway(), Ipv4Addr::new(192, 168, 137, 1));
+    }
+    #[test]
+    #[cfg(windows)]
     fn compartir_internet_usa_dhcp_propio() {
         let c = Config::default();
         assert!(c.needs_own_dhcp());

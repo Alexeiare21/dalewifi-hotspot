@@ -1,6 +1,8 @@
 //! Diagnóstico: qué ve el medidor en el adaptador del hotspot mientras se hace ping a un dispositivo.
 //! `mira <salida> <ip> <puerta> <parte del nombre del adaptador>`
+#[cfg(windows)]
 use hotspot_core::{net, traffic::Meter};
+#[cfg(windows)]
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     let ad = net::adapters().unwrap().into_iter().find(|x| x.name.contains(&a[4])).expect("no existe el adaptador");
@@ -14,3 +16,5 @@ fn main() {
     };
     std::fs::write(&a[1], out).unwrap();
 }
+#[cfg(not(windows))]
+fn main() {}

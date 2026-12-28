@@ -8,13 +8,13 @@
 | Interfaz | HTML/CSS/JS sobre WebView2, ya incluido en Windows 11 | HTML/CSS/JS sobre su propio Chromium |
 | APIs de red de Windows | Directas con el crate `windows`: Wi-Fi Direct, WFP, IP Helper | Necesita un módulo nativo en C++ o Rust, o un segundo proceso |
 | DHCP, DNS y proxy | En el mismo proceso, sin recolector de basura | Posible en Node, con más memoria |
-| Seguridad como administrador | Superficie pequeña; la interfaz solo puede llamar a 14 comandos | Un navegador completo y npm con privilegios |
+| Seguridad como administrador | Superficie pequeña; la interfaz solo puede llamar a 15 comandos | Un navegador completo y npm con privilegios |
 | Velocidad de desarrollo | Compila más lento; exige saber Rust | Más rápida; ecosistema npm enorme |
 | Aspecto entre equipos | Depende de la versión de WebView2 | Idéntico siempre |
 
-Electron conviene si la app es sobre todo interfaz o debe verse igual en tres sistemas. Aquí el trabajo está en la red de Windows, y aun con Electron habría que escribir ese motor en código nativo. Como la interfaz es web, se podría mover a Electron sin rehacerla.
+Electron conviene si la app es sobre todo interfaz o debe verse igual en tres sistemas. Aquí el trabajo está en la red de cada sistema, y aun con Electron habría que escribir ese motor en código nativo. Como la interfaz es web, se podría mover a Electron sin rehacerla.
 
-## Cómo funciona
+## Cómo funciona en Windows
 
 ```
 Teléfono → Wi-Fi Direct (PC) → filtros WFP → WinNAT → ruta de Windows → WireGuard → Wi-Fi → internet
@@ -43,6 +43,27 @@ Teléfono → Wi-Fi Direct (PC) → filtros WFP → WinNAT → ruta de Windows �
 - **Instalador:** NSIS, generado por Tauri. Antes de cambiar o quitar archivos ejecuta `--quit`, que detiene el hotspot, deshace los cambios de red y cierra la app (`app/installer.nsh`).
 - **Combinar:** proxy SOCKS5/HTTP que fija la red de salida de cada conexión (`IP_UNICAST_IF`).
 
+## Cómo funciona en Linux
+
+```
+Ventana (tu usuario) → /run/dalewifi.sock → polkit → servicio (root)
+Teléfono → hostapd (dalewifi0) → filtros nftables → NAT nftables → ruta de Linux → VPN o red → internet
+```
+
+- **Código:** `config`, `dhcp`, `dns`, `engine`, `limit`, `notice`, `outage` y `proxy` son comunes. Lo propio de Linux está en `crates/core/src/linux`, con los mismos módulos y funciones que en Windows. La ventana usa `linux::client`, que tiene los métodos del motor y se los pide al servicio.
+- **Servicio aparte:** la ventana no corre como root. systemd arranca `dalewifi-service` al abrir el socket y se cierra solo a los 20 s si no hay nadie conectado ni hotspot activo. Los mensajes son JSON, uno por línea.
+- **Permiso:** el servicio identifica el proceso del otro lado y pregunta a polkit (`io.github.alexeiare21.dalewifi.manage`): quien tiene la sesión activa en la PC puede; los demás deben ser administradores.
+- **Punto de acceso:** hostapd sobre una interfaz virtual, `dalewifi0`. Si esa tarjeta está conectada a una red, emite en su mismo canal y la PC sigue conectada. Si está libre, NetworkManager la suelta mientras tanto: medido, sus búsquedas de redes sacaban al hotspot de su canal y algún teléfono no llegaba a entrar.
+- **Filtros:** tablas propias de nftables, que se cambian enteras de una vez. Aislar corta también las redes privadas. El corte sin VPN va antes que las conexiones ya abiertas: medido con un ping cada 20 ms, ningún paquete salió al caer la VPN.
+- **Cortafuegos del sistema:** con ufw o Docker, que descartan lo reenviado, se añaden tres reglas marcadas `dalewifi`; con firewalld, la interfaz pasa a la zona `trusted`. Se reponen si el cortafuegos se recarga y se quitan al detener.
+- **Reenvío:** se activa solo en el hotspot y en la red de salida, no en todo el sistema, y se cierra el paso a los vecinos de esa red que quisieran usar la PC como router.
+- **Límites:** colas HTB de bajada y descarte de subida (`tc`). A diferencia de Windows, la velocidad es continua.
+- **Restauración:** los cambios se anotan en `/var/lib/dalewifi/restaurar.json`. Si el servicio muere, systemd lo vuelve a arrancar y los deshace.
+- **Ajustes:** en `/var/lib/dalewifi/config.json`, solo para root. «Abrir al iniciar sesión» es de cada usuario: un archivo en `~/.config/autostart`.
+- **AppImage y Flatpak:** no pueden instalar el servicio, por eso no se ofrecen.
+
+**Pruebas:** Ubuntu 24.04 en una máquina virtual con tarjetas Wi-Fi simuladas (`mac80211_hwsim`) y hasta 11 dispositivos a la vez: bloqueo, aislamiento, límites, VPN y su corte, ufw, firewalld, Wi-Fi compartido en 2,4 y 5 GHz, repetidor, cable, combinador, anuncios, IP fija, parada y cierre brusco. Falta probar con una tarjeta real y en Fedora y Arch.
+
 ## Funciones frente a Connectify MAX
 
 | Función | Estado |
@@ -54,13 +75,13 @@ Teléfono → Wi-Fi Direct (PC) → filtros WFP → WinNAT → ruta de Windows �
 | Repetidor | Hecho en modo enrutado; los dispositivos quedan en su propia red |
 | Permiso de internet y de acceso a la PC, bloquear dispositivos | Hecho |
 | Límite de velocidad y prioridad por dispositivo | Hecho |
-| Aislar un dispositivo | Solo frente a esta PC |
+| Aislar un dispositivo | Windows: solo frente a esta PC. Linux: también frente a la red local |
 | Consumo y velocidad por dispositivo, conectados antes | Hecho |
 | Bloqueo de anuncios, elección de DNS | Hecho |
 | Rango de direcciones, IP fija, ahorro de datos | Hecho |
 | Línea de comandos | `--start`, `--stop`, `--toggle`, `--quit`; sin salida JSON |
 | Modo puente (misma red del router) | No: Windows no puentea una tarjeta Wi-Fi cliente sin un driver propio |
-| Elegir banda | No: Wi-Fi Direct no lo permite; el hotspot suele usar la de la PC |
+| Elegir banda | Linux: sí. Windows: no, Wi-Fi Direct no lo permite; el hotspot suele usar la de la PC |
 | UPnP y modo juego | No |
 | Pausa sin internet, avisos, Wi-Fi sin ahorro, diagnóstico | Hecho |
 | Otros idiomas | No, solo español |

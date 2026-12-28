@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 1.1.0 — 28 dic 2026
+
+- **Versión para Linux (beta)**, con las mismas secciones y funciones que la de Windows. Paquetes `.deb`, `.rpm` y `.tar.gz`. Probada con tarjetas Wi-Fi simuladas, todavía no con una real.
+- En Linux se puede elegir la banda, el límite de velocidad es continuo y aislar un dispositivo protege también a los demás equipos de la red local.
+- En Linux la ventana corre con tu usuario; un servicio del sistema maneja la red.
+- En Windows no cambian las funciones, solo la redacción de algunos mensajes.
+
 ## 1.0.0 — 28 dic 2026
 
 Primera versión pública. La app se llamaba Free HotSpot durante el desarrollo; ahora es **DaleWifi Hotspot**.

@@ -1,11 +1,9 @@
 //! Decide cuándo la PC se ha quedado sin internet de verdad, sin confundirlo con un corte breve.
 use std::{
     net::{Ipv4Addr, SocketAddr},
-    os::windows::io::AsRawSocket,
     sync::mpsc,
     time::{Duration, Instant},
 };
-use windows::Win32::Networking::WinSock::{setsockopt, IPPROTO_IP, IP_UNICAST_IF, SOCKET};
 
 /// Un router que se reinicia o un Wi-Fi que salta de banda no deben apagar el hotspot.
 pub const PATIENCE: Duration = Duration::from_secs(45);
@@ -50,7 +48,7 @@ impl Outage {
 }
 
 /// Abre una conexión a varios servidores a la vez y basta con que conteste uno.
-/// Con `index` sale por esa interfaz aunque la ruta de Windows prefiera otra.
+/// Con `index` sale por esa interfaz aunque la tabla de rutas prefiera otra.
 pub fn reachable(index: Option<u32>) -> bool {
     let (tx, rx) = mpsc::channel();
     for ip in [[1, 1, 1, 1], [8, 8, 8, 8], [9, 9, 9, 9]] {
@@ -66,10 +64,7 @@ pub fn reachable(index: Option<u32>) -> bool {
 fn dial(ip: Ipv4Addr, index: Option<u32>) -> std::io::Result<()> {
     let s = socket2::Socket::new(socket2::Domain::IPV4, socket2::Type::STREAM, None)?;
     if let Some(i) = index {
-        let r = unsafe { setsockopt(SOCKET(s.as_raw_socket() as usize), IPPROTO_IP.0, IP_UNICAST_IF, Some(&i.to_be_bytes())) };
-        if r != 0 {
-            return Err(std::io::Error::last_os_error());
-        }
+        crate::net::bind_to(&s, i)?;
     }
     s.connect_timeout(&SocketAddr::from((ip, 443)).into(), Duration::from_secs(6))
 }

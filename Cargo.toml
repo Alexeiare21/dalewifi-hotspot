@@ -1,5 +1,7 @@
 [workspace]
-members = ["crates/core", "app"]
+members = ["crates/core", "crates/service", "app"]
+# El servicio es solo de Linux: allí se compila con --workspace.
+default-members = ["crates/core", "app"]
 resolver = "2"
 
 [profile.dev.package."*"]

@@ -1,11 +1,18 @@
 #![windows_subsystem = "windows"]
 
-use hotspot_core::config::DeviceEdit;
+#[cfg(target_os = "linux")]
+#[path = "linux.rs"]
+mod os;
+#[cfg(windows)]
+#[path = "windows.rs"]
+mod os;
+
 use hotspot_core::{
-    config::Config,
-    engine::{Engine, State, Status},
+    config::{Config, DeviceEdit},
+    engine::{State, Status},
     notice,
 };
+use os::Engine;
 use std::{collections::BTreeMap, sync::Arc};
 use tauri::{
     menu::{Menu, MenuItem},
@@ -26,13 +33,14 @@ async fn status(e: Eng<'_>) -> Result<Status, String> {
     blocking(move || Ok(e.status())).await
 }
 #[tauri::command]
-fn config(e: Eng<'_>) -> Config {
-    e.config()
+async fn config(e: Eng<'_>) -> Result<Config, String> {
+    let e = e.inner().clone();
+    blocking(move || os::config(&e)).await
 }
 #[tauri::command]
 async fn save(e: Eng<'_>, config: Config, devices: BTreeMap<String, DeviceEdit>) -> Result<(), String> {
     let e = e.inner().clone();
-    blocking(move || e.save_all(config, devices)).await
+    blocking(move || os::save(&e, config, devices)).await
 }
 #[tauri::command]
 async fn start(e: Eng<'_>) -> Result<(), String> {
@@ -63,17 +71,19 @@ async fn update_device(e: Eng<'_>, mac: String, device: DeviceEdit) -> Result<()
     blocking(move || e.update_device(&mac, device)).await
 }
 #[tauri::command]
-fn forget_device(e: Eng<'_>, mac: String) -> Result<(), String> {
-    e.forget_device(&mac)
+async fn forget_device(e: Eng<'_>, mac: String) -> Result<(), String> {
+    let e = e.inner().clone();
+    blocking(move || e.forget_device(&mac)).await
 }
 #[tauri::command]
-fn qr(e: Eng<'_>) -> Result<String, String> {
-    e.qr()
+async fn qr(e: Eng<'_>) -> Result<String, String> {
+    let e = e.inner().clone();
+    blocking(move || e.qr()).await
 }
 #[tauri::command]
 async fn update_ads(e: Eng<'_>) -> Result<usize, String> {
     let e = e.inner().clone();
-    blocking(move || e.dns.download_list()).await
+    blocking(move || e.update_ads()).await
 }
 
 #[tauri::command]
@@ -84,31 +94,19 @@ fn new_password() -> String {
 fn version(app: AppHandle) -> String {
     app.package_info().version.to_string()
 }
-/// Abre la lista de adaptadores de Windows.
+/// "windows" o "linux", para enseñar solo lo que admite cada uno.
+#[tauri::command]
+fn system() -> &'static str {
+    std::env::consts::OS
+}
 #[tauri::command]
 fn open_network() -> Result<(), String> {
-    system("control.exe").arg("ncpa.cpl").spawn().map(drop).map_err(|e| format!("No se pudo abrir: {e}"))
+    os::open_network()
 }
-/// Guarda el diagnóstico y lo enseña en el Explorador.
 #[tauri::command]
 async fn diagnostic(app: AppHandle, e: Eng<'_>) -> Result<String, String> {
     let (e, v) = (e.inner().clone(), version(app));
-    blocking(move || {
-        let p = e.diagnostic(&v)?.display().to_string();
-        let mut c = std::process::Command::new(windows_dir().join("explorer.exe"));
-        // El Explorador no entiende las comillas si envuelven también a /select.
-        let _ = std::os::windows::process::CommandExt::raw_arg(&mut c, format!("/select,\"{p}\"")).spawn();
-        Ok(p)
-    })
-    .await
-}
-
-fn windows_dir() -> std::path::PathBuf {
-    std::env::var_os("SystemRoot").map_or_else(|| "C:\\Windows".into(), Into::into)
-}
-/// Con ruta completa: la app corre como administrador y no debe ejecutar un homónimo de otra carpeta.
-fn system(exe: &str) -> std::process::Command {
-    std::process::Command::new(windows_dir().join("System32").join(exe))
+    blocking(move || os::diagnostic(&e, &v)).await
 }
 
 fn show(app: &AppHandle) {
@@ -147,7 +145,7 @@ fn toggle(app: &AppHandle) {
     });
 }
 
-/// Detiene el hotspot, deja Windows como estaba y cierra.
+/// Detiene el hotspot, deja el sistema como estaba y cierra.
 fn close(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
@@ -175,6 +173,7 @@ fn run_args(app: &AppHandle, args: &[String]) -> bool {
 }
 
 fn main() {
+    os::prepare();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, args, _| {
             if !run_args(app, &args) {
@@ -210,8 +209,8 @@ fn main() {
             let e = engine.clone();
             let app_handle = h.clone();
             std::thread::spawn(move || {
-                if let Err(x) = notice::register(include_bytes!("../icons/icon.png")) {
-                    e.log(format!("Avisos de Windows: {x}"));
+                if let Err(x) = os::register(include_bytes!("../icons/icon.png")) {
+                    e.log(format!("Avisos: {x}"));
                 }
                 let mut watch = notice::Watch::default();
                 let mut last = String::new();
@@ -221,9 +220,9 @@ fn main() {
                     let news = watch.update(&s, now);
                     // Con la ventana delante, lo mismo ya se está viendo en ella.
                     let looking = app_handle.get_webview_window("main").is_some_and(|w| w.is_focused().unwrap_or(false));
-                    if !looking && e.config().notify {
+                    if !looking && !news.is_empty() && os::config(&e).is_ok_and(|c| c.notify) {
                         for n in &news {
-                            if let Err(x) = notice::show(n) {
+                            if let Err(x) = os::show(n) {
                                 e.log(x);
                             }
                         }
@@ -246,9 +245,12 @@ fn main() {
             });
 
             let args: Vec<String> = std::env::args().collect();
-            let auto = engine.config().start_on_launch;
-            if !run_args(&h, &args) && auto {
-                std::thread::spawn(move || engine.start());
+            if !run_args(&h, &args) {
+                std::thread::spawn(move || {
+                    if os::config(&engine).is_ok_and(|c| c.start_on_launch) {
+                        let _ = engine.start();
+                    }
+                });
             }
             fit(&h);
             if !args.iter().any(|a| a == "--minimized" || a == "--quit") {
@@ -265,7 +267,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             status, config, save, start, stop, restart, update_device, forget_device, qr, update_ads,
-            new_password, version, open_network, diagnostic
+            new_password, version, system, open_network, diagnostic
         ])
         .run(tauri::generate_context!())
         .expect("no se pudo iniciar la interfaz");

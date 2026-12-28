@@ -16,7 +16,7 @@ Código QR · VPN con corte automático · control por dispositivo · bloqueo de
 
 **Español** · [English](README.en.md)
 
-[Descargar](https://github.com/Alexeiare21/dalewifi-hotspot/releases/latest) · [Funciones](#funciones) · [Instalar](#instalar) · [Preguntas](#preguntas) · [Límites](#límites) · [Compilar](#compilar)
+[Descargar](https://github.com/Alexeiare21/dalewifi-hotspot/releases/latest) · [Funciones](#funciones) · [Secciones](#secciones-de-la-app) · [Instalar](#instalar) · [Preguntas](#preguntas) · [Límites](#límites) · [Compilar](#compilar)
 
 <img src="docs/capturas/hotspot-claro.png" width="300" alt="Hotspot en marcha con el código QR para conectarse">
 <img src="docs/capturas/dispositivos.png" width="300" alt="Lista de dispositivos conectados con su velocidad y consumo">
@@ -50,32 +50,119 @@ La zona con cobertura inalámbrica de Windows no deja elegir qué dispositivo us
 - **Combinar**: reparte las conexiones entre varias redes con un proxy SOCKS5 y HTTP.
 - Tema claro y oscuro. Todo cambio en la red de Windows se deshace al detener.
 
-## Capturas
+## Secciones de la app
 
-<table>
-  <tr>
-    <td width="33%"><img src="docs/capturas/ajustes.png" alt="Ajustes del hotspot"></td>
-    <td width="33%"><img src="docs/capturas/sin-vpn.png" alt="Aviso de internet cortado porque la VPN no está activa"></td>
-    <td width="33%"><img src="docs/capturas/dispositivo.png" alt="Ajustes de un dispositivo con límite de velocidad"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Ajustes</b>: qué internet se comparte y con qué nombre</sub></td>
-    <td align="center"><sub><b>Sin VPN</b>: internet cortado hasta que vuelva</sub></td>
-    <td align="center"><sub><b>Dispositivo</b>: consumo y límite de velocidad</sub></td>
-  </tr>
-  <tr>
-    <td width="33%"><img src="docs/capturas/combinar.png" alt="Combinar conexiones"></td>
-    <td width="33%"><img src="docs/capturas/preferencias.png" alt="Preferencias"></td>
-    <td width="33%"><img src="docs/capturas/hotspot-oscuro.png" alt="Hotspot en tema oscuro"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Combinar</b> varias redes</sub></td>
-    <td align="center"><sub><b>Preferencias</b>: DNS, energía y avisos</sub></td>
-    <td align="center"><sub><b>Tema oscuro</b></sub></td>
-  </tr>
-</table>
+La cabecera se ve en todas las secciones: el recorrido de internet hasta tus dispositivos, la velocidad del momento y cuántos hay conectados. Debajo están las cuatro secciones: [Hotspot](#hotspot), [Dispositivos](#dispositivos), [Combinar](#combinar) y [Preferencias](#preferencias).
 
 <sub>Las capturas usan datos de ejemplo.</sub>
+
+### Hotspot
+
+#### En marcha
+
+<p align="center">
+  <img src="docs/capturas/hotspot.png" width="250" alt="Hotspot en marcha: código QR, gráfica del último minuto, canal y anuncios bloqueados">
+  <img src="docs/capturas/qr-grande.png" width="250" alt="Código QR ampliado">
+  <img src="docs/capturas/hotspot-oscuro.png" width="250" alt="Hotspot en marcha con el tema oscuro">
+</p>
+
+**Resumen:** lo que necesitas para conectar a alguien y saber si todo va bien.
+
+- Código QR para entrar sin escribir la contraseña. Púlsalo para verlo más grande.
+- Nombre de la red y contraseña, oculta hasta que pulses **Mostrar**.
+- Gráfica del último minuto, canal Wi-Fi y anuncios bloqueados.
+
+#### Ajustes
+
+<p align="center">
+  <img src="docs/capturas/ajustes.png" width="250" alt="Ajustes del hotspot: origen de internet, VPN, nombre, contraseña y permisos">
+  <img src="docs/capturas/origen.png" width="250" alt="Lista de conexiones que se pueden compartir, con su estado">
+  <img src="docs/capturas/guardar.png" width="250" alt="Barra con los botones Descartar y Guardar cuando hay cambios">
+</p>
+
+**Resumen:** qué internet se comparte, con qué nombre y qué pueden hacer los dispositivos.
+
+- **Internet a compartir:** en automático sigue a la conexión de la PC, incluida la VPN. También puedes elegir una fija o no compartir internet.
+- **Nombre y contraseña**, con emojis y un botón que genera una contraseña nueva.
+- **Permisos:** usar internet, abrir carpetas y programas de esta PC, y bloquear anuncios.
+- Nada cambia hasta pulsar **Guardar**. Un punto en la pestaña avisa de que hay cambios pendientes.
+
+#### Router por cable y repetidor
+
+<p align="center">
+  <img src="docs/capturas/router-cable.png" width="250" alt="Modo router por cable con el adaptador Ethernet elegido">
+  <img src="docs/capturas/repetidor.png" width="250" alt="Modo repetidor Wi-Fi">
+</p>
+
+**Resumen:** otras dos formas de repartir la conexión.
+
+- **Router por cable:** da internet por el puerto Ethernet a un switch, una consola u otra PC.
+- **Repetidor Wi-Fi:** repite la red Wi-Fi de la PC con su misma contraseña. Los dispositivos quedan en una red propia, detrás de la PC.
+
+#### Si falla la VPN o internet
+
+<p align="center">
+  <img src="docs/capturas/sin-vpn.png" width="250" alt="Aviso de internet cortado porque la VPN no está activa">
+  <img src="docs/capturas/en-pausa.png" width="250" alt="Hotspot en pausa porque la PC no tiene internet">
+</p>
+
+**Resumen:** la app dice qué pasa y se recupera sola.
+
+- **Sin VPN:** con «Cortar internet si se cae la VPN» activado, los dispositivos se quedan sin internet hasta que vuelva.
+- **En pausa:** con «Pausar si no hay internet» activado, la red se apaga cuando la PC se queda sin conexión y se enciende al volver.
+
+### Dispositivos
+
+<p align="center">
+  <img src="docs/capturas/dispositivos.png" width="250" alt="Dispositivos conectados y conectados antes">
+  <img src="docs/capturas/dispositivo.png" width="250" alt="Página de un dispositivo conectado con todos sus controles">
+  <img src="docs/capturas/dispositivo-antes.png" width="250" alt="Página de un dispositivo que ya no está conectado">
+</p>
+
+**Resumen:** quién está conectado, cuánto gasta y qué puede hacer cada uno.
+
+- **Lista:** velocidad en directo, dirección IP y consumo. Los que ya se fueron quedan en **Conectados antes**.
+- **Limitar velocidad:** bajada y subida por separado, con valores preparados o a tu medida.
+- **Alta prioridad:** cuando ese dispositivo usa internet, los demás le ceden paso.
+- **Aislar de esta PC:** conserva internet, pero no entra en tus carpetas ni programas.
+- **Nombre** e **IP fija**, y botones para **Bloquear** u **Olvidar**.
+
+### Combinar
+
+<p align="center">
+  <img src="docs/capturas/combinar.png" width="280" alt="Combinar conexiones de Wi-Fi y Ethernet, con el puerto del proxy">
+</p>
+
+**Resumen:** usa varias conexiones a la vez para repartir las descargas.
+
+- Elige qué redes participan y cuánto tráfico lleva cada una: normal, doble, triple o preferida.
+- Funciona como proxy SOCKS5 y HTTP. La sección muestra la dirección que debes poner en esta PC y en los dispositivos.
+- Acelera los programas que abren muchas conexiones. Una sola descarga no va más rápido que su red.
+- Sale directo por cada red, sin pasar por la VPN.
+
+### Preferencias
+
+<p align="center">
+  <img src="docs/capturas/preferencias.png" width="280" alt="Preferencias: red, energía, avisos, inicio, aspecto y ayuda">
+</p>
+
+**Resumen:** ajustes generales que se cambian pocas veces.
+
+| Grupo | Qué contiene |
+|---|---|
+| **Red** | Servidor DNS, rango de direcciones, ahorro de datos en Android, pausa sin internet y lista de anuncios |
+| **Energía** | No suspender la PC y Wi-Fi a máximo rendimiento mientras el hotspot está activo |
+| **Avisos** | Avisos de Windows cuando alguien se conecta, se cae la VPN o se detiene el hotspot |
+| **Inicio y aspecto** | Abrir con Windows, iniciar el hotspot al abrir y tema claro, oscuro o como Windows |
+| **Ayuda** | Conexiones de red de Windows y archivo de diagnóstico sin contraseñas |
+
+### Ventana ancha
+
+<p align="center">
+  <img src="docs/capturas/ventana-ancha.png" width="760" alt="Ventana ancha: menú a la izquierda, lista de dispositivos en el centro y detalle a la derecha">
+</p>
+
+**Resumen:** al ensanchar la ventana, el menú pasa a la izquierda y la lista de dispositivos queda junto al detalle.
 
 ## Instalar
 

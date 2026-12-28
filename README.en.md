@@ -16,7 +16,7 @@ QR code · VPN sharing with automatic cut-off · per-device control · ad blocki
 
 [Español](README.md) · **English**
 
-[Download](https://github.com/Alexeiare21/dalewifi-hotspot/releases/latest) · [Features](#features) · [Install](#install) · [FAQ](#faq) · [Limits](#limits) · [Build](#build)
+[Download](https://github.com/Alexeiare21/dalewifi-hotspot/releases/latest) · [Features](#features) · [Sections](#app-sections) · [Install](#install) · [FAQ](#faq) · [Limits](#limits) · [Build](#build)
 
 <img src="docs/capturas/hotspot-claro.png" width="300" alt="Running hotspot with the QR code to join it">
 <img src="docs/capturas/dispositivos.png" width="300" alt="Connected devices with their speed and usage">
@@ -52,6 +52,120 @@ The mobile hotspot built into Windows doesn't let you choose which device gets i
 - Windows notifications when someone joins or the VPN drops.
 - **Combine**: spreads connections over several networks through a SOCKS5 and HTTP proxy.
 - Light and dark themes. Every change to Windows networking is undone when you stop.
+
+## App sections
+
+The header stays visible in every section: the path internet takes to your devices, the current speed and how many are connected. Below it are the four sections: [Hotspot](#hotspot), [Devices](#devices-dispositivos), [Combine](#combine-combinar) and [Preferences](#preferences-preferencias).
+
+<sub>Screenshots use sample data. The interface is in Spanish, so its labels are given in brackets.</sub>
+
+### Hotspot
+
+#### Running
+
+<p align="center">
+  <img src="docs/capturas/hotspot.png" width="250" alt="Running hotspot: QR code, last-minute chart, channel and blocked ads">
+  <img src="docs/capturas/qr-grande.png" width="250" alt="Enlarged QR code">
+  <img src="docs/capturas/hotspot-oscuro.png" width="250" alt="Running hotspot in dark theme">
+</p>
+
+**Summary:** what you need to get someone connected and see that all is well.
+
+- QR code to join without typing the password. Click it to enlarge it.
+- Network name and password, hidden until you press **Mostrar** (Show).
+- Last-minute chart, Wi-Fi channel and blocked ads.
+
+#### Settings (Ajustes)
+
+<p align="center">
+  <img src="docs/capturas/ajustes.png" width="250" alt="Hotspot settings: internet source, VPN, name, password and permissions">
+  <img src="docs/capturas/origen.png" width="250" alt="List of connections that can be shared, with their status">
+  <img src="docs/capturas/guardar.png" width="250" alt="Bar with Discard and Save buttons when there are changes">
+</p>
+
+**Summary:** which internet is shared, under what name, and what devices may do.
+
+- **Internet to share:** automatic follows the PC's connection, VPN included. You can also pick a fixed one, or share no internet.
+- **Name and password**, with emoji and a button that generates a new password.
+- **Permissions:** use internet, open this PC's folders and programs, and block ads.
+- Nothing changes until you press **Guardar** (Save). A dot on the tab marks pending changes.
+
+#### Wired router and repeater (Router por cable, Repetidor)
+
+<p align="center">
+  <img src="docs/capturas/router-cable.png" width="250" alt="Wired router mode with the Ethernet adapter selected">
+  <img src="docs/capturas/repetidor.png" width="250" alt="Wi-Fi repeater mode">
+</p>
+
+**Summary:** two more ways to share the connection.
+
+- **Wired router:** provides internet through the Ethernet port to a switch, a console or another PC.
+- **Wi-Fi repeater:** repeats the PC's Wi-Fi network with the same password. Devices sit on their own network behind the PC.
+
+#### When the VPN or internet fails
+
+<p align="center">
+  <img src="docs/capturas/sin-vpn.png" width="250" alt="Notice that internet is cut off because the VPN is down">
+  <img src="docs/capturas/en-pausa.png" width="250" alt="Hotspot paused because the PC has no internet">
+</p>
+
+**Summary:** the app says what is happening and recovers by itself.
+
+- **No VPN:** with the VPN cut-off turned on, devices lose internet until the VPN is back.
+- **Paused:** with automatic pause turned on, the network turns off when the PC loses its connection and comes back when it returns.
+
+### Devices (Dispositivos)
+
+<p align="center">
+  <img src="docs/capturas/dispositivos.png" width="250" alt="Connected and previously connected devices">
+  <img src="docs/capturas/dispositivo.png" width="250" alt="Page of a connected device with all its controls">
+  <img src="docs/capturas/dispositivo-antes.png" width="250" alt="Page of a device that is no longer connected">
+</p>
+
+**Summary:** who is connected, how much they use and what each one may do.
+
+- **List:** live speed, IP address and usage. Devices that left stay under **Conectados antes** (Previously connected).
+- **Speed limit:** separate download and upload, with presets or your own values.
+- **High priority:** when that device uses internet, the others give way.
+- **Isolate from this PC:** keeps internet, but can't reach your folders or programs.
+- **Name** and **fixed IP**, plus **Bloquear** (Block) and **Olvidar** (Forget) buttons.
+
+### Combine (Combinar)
+
+<p align="center">
+  <img src="docs/capturas/combinar.png" width="280" alt="Combining Wi-Fi and Ethernet, with the proxy port">
+</p>
+
+**Summary:** uses several connections at once to spread your downloads.
+
+- Choose which networks take part and how much traffic each one carries: normal, double, triple or preferred.
+- Works as a SOCKS5 and HTTP proxy. The section shows the address to enter on this PC and on your devices.
+- Speeds up programs that open many connections. A single download is no faster than its network.
+- Goes straight out through each network, without using the VPN.
+
+### Preferences (Preferencias)
+
+<p align="center">
+  <img src="docs/capturas/preferencias.png" width="280" alt="Preferences: network, power, notifications, startup, appearance and help">
+</p>
+
+**Summary:** general settings you rarely change.
+
+| Group | What it has |
+|---|---|
+| **Network** (Red) | DNS server, address range, Android data saving, pause without internet and the ad list |
+| **Power** (Energía) | Keep the PC awake and run Wi-Fi at full power while the hotspot is on |
+| **Notifications** (Avisos) | Windows notifications when someone joins, the VPN drops or the hotspot stops |
+| **Startup and appearance** (Inicio y aspecto) | Open with Windows, start the hotspot on launch, and light, dark or system theme |
+| **Help** (Ayuda) | Windows network connections and a diagnostic file without passwords |
+
+### Wide window
+
+<p align="center">
+  <img src="docs/capturas/ventana-ancha.png" width="760" alt="Wide window: menu on the left, device list in the middle and details on the right">
+</p>
+
+**Summary:** when you widen the window, the menu moves to the left and the device list sits next to the details.
 
 ## Install
 

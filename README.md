@@ -61,9 +61,9 @@ La cabecera se ve en todas las secciones: el recorrido de internet hasta tus dis
 #### En marcha
 
 <p align="center">
-  <img src="docs/capturas/hotspot.png" width="250" alt="Hotspot en marcha: código QR, gráfica del último minuto, canal y anuncios bloqueados">
-  <img src="docs/capturas/qr-grande.png" width="250" alt="Código QR ampliado">
-  <img src="docs/capturas/hotspot-oscuro.png" width="250" alt="Hotspot en marcha con el tema oscuro">
+  <img src="docs/capturas/hotspot.png" width="32%" align="top" alt="Hotspot en marcha: código QR, gráfica del último minuto, canal y anuncios bloqueados">
+  <img src="docs/capturas/qr-grande.png" width="32%" align="top" alt="Código QR ampliado">
+  <img src="docs/capturas/hotspot-oscuro.png" width="32%" align="top" alt="Hotspot en marcha con el tema oscuro">
 </p>
 
 **Resumen:** lo que necesitas para conectar a alguien y saber si todo va bien.
@@ -75,9 +75,9 @@ La cabecera se ve en todas las secciones: el recorrido de internet hasta tus dis
 #### Ajustes
 
 <p align="center">
-  <img src="docs/capturas/ajustes.png" width="250" alt="Ajustes del hotspot: origen de internet, VPN, nombre, contraseña y permisos">
-  <img src="docs/capturas/origen.png" width="250" alt="Lista de conexiones que se pueden compartir, con su estado">
-  <img src="docs/capturas/guardar.png" width="250" alt="Barra con los botones Descartar y Guardar cuando hay cambios">
+  <img src="docs/capturas/ajustes.png" width="32%" align="top" alt="Ajustes del hotspot: origen de internet, VPN, nombre, contraseña y permisos">
+  <img src="docs/capturas/origen.png" width="32%" align="top" alt="Lista de conexiones que se pueden compartir, con su estado">
+  <img src="docs/capturas/guardar.png" width="32%" align="top" alt="Barra con los botones Descartar y Guardar cuando hay cambios">
 </p>
 
 **Resumen:** qué internet se comparte, con qué nombre y qué pueden hacer los dispositivos.
@@ -90,8 +90,8 @@ La cabecera se ve en todas las secciones: el recorrido de internet hasta tus dis
 #### Router por cable y repetidor
 
 <p align="center">
-  <img src="docs/capturas/router-cable.png" width="250" alt="Modo router por cable con el adaptador Ethernet elegido">
-  <img src="docs/capturas/repetidor.png" width="250" alt="Modo repetidor Wi-Fi">
+  <img src="docs/capturas/router-cable.png" width="32%" align="top" alt="Modo router por cable con el adaptador Ethernet elegido">
+  <img src="docs/capturas/repetidor.png" width="32%" align="top" alt="Modo repetidor Wi-Fi">
 </p>
 
 **Resumen:** otras dos formas de repartir la conexión.
@@ -102,8 +102,8 @@ La cabecera se ve en todas las secciones: el recorrido de internet hasta tus dis
 #### Si falla la VPN o internet
 
 <p align="center">
-  <img src="docs/capturas/sin-vpn.png" width="250" alt="Aviso de internet cortado porque la VPN no está activa">
-  <img src="docs/capturas/en-pausa.png" width="250" alt="Hotspot en pausa porque la PC no tiene internet">
+  <img src="docs/capturas/sin-vpn.png" width="32%" align="top" alt="Aviso de internet cortado porque la VPN no está activa">
+  <img src="docs/capturas/en-pausa.png" width="32%" align="top" alt="Hotspot en pausa porque la PC no tiene internet">
 </p>
 
 **Resumen:** la app dice qué pasa y se recupera sola.
@@ -114,9 +114,9 @@ La cabecera se ve en todas las secciones: el recorrido de internet hasta tus dis
 ### Dispositivos
 
 <p align="center">
-  <img src="docs/capturas/dispositivos.png" width="250" alt="Dispositivos conectados y conectados antes">
-  <img src="docs/capturas/dispositivo.png" width="250" alt="Página de un dispositivo conectado con todos sus controles">
-  <img src="docs/capturas/dispositivo-antes.png" width="250" alt="Página de un dispositivo que ya no está conectado">
+  <img src="docs/capturas/dispositivos.png" width="32%" align="top" alt="Dispositivos conectados y conectados antes">
+  <img src="docs/capturas/dispositivo.png" width="32%" align="top" alt="Página de un dispositivo conectado con todos sus controles">
+  <img src="docs/capturas/dispositivo-antes.png" width="32%" align="top" alt="Página de un dispositivo que ya no está conectado">
 </p>
 
 **Resumen:** quién está conectado, cuánto gasta y qué puede hacer cada uno.

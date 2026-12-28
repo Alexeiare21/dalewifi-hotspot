@@ -64,9 +64,9 @@ The header stays visible in every section: the path internet takes to your devic
 #### Running
 
 <p align="center">
-  <img src="docs/capturas/hotspot.png" width="250" alt="Running hotspot: QR code, last-minute chart, channel and blocked ads">
-  <img src="docs/capturas/qr-grande.png" width="250" alt="Enlarged QR code">
-  <img src="docs/capturas/hotspot-oscuro.png" width="250" alt="Running hotspot in dark theme">
+  <img src="docs/capturas/hotspot.png" width="32%" align="top" alt="Running hotspot: QR code, last-minute chart, channel and blocked ads">
+  <img src="docs/capturas/qr-grande.png" width="32%" align="top" alt="Enlarged QR code">
+  <img src="docs/capturas/hotspot-oscuro.png" width="32%" align="top" alt="Running hotspot in dark theme">
 </p>
 
 **Summary:** what you need to get someone connected and see that all is well.
@@ -78,9 +78,9 @@ The header stays visible in every section: the path internet takes to your devic
 #### Settings (Ajustes)
 
 <p align="center">
-  <img src="docs/capturas/ajustes.png" width="250" alt="Hotspot settings: internet source, VPN, name, password and permissions">
-  <img src="docs/capturas/origen.png" width="250" alt="List of connections that can be shared, with their status">
-  <img src="docs/capturas/guardar.png" width="250" alt="Bar with Discard and Save buttons when there are changes">
+  <img src="docs/capturas/ajustes.png" width="32%" align="top" alt="Hotspot settings: internet source, VPN, name, password and permissions">
+  <img src="docs/capturas/origen.png" width="32%" align="top" alt="List of connections that can be shared, with their status">
+  <img src="docs/capturas/guardar.png" width="32%" align="top" alt="Bar with Discard and Save buttons when there are changes">
 </p>
 
 **Summary:** which internet is shared, under what name, and what devices may do.
@@ -93,8 +93,8 @@ The header stays visible in every section: the path internet takes to your devic
 #### Wired router and repeater (Router por cable, Repetidor)
 
 <p align="center">
-  <img src="docs/capturas/router-cable.png" width="250" alt="Wired router mode with the Ethernet adapter selected">
-  <img src="docs/capturas/repetidor.png" width="250" alt="Wi-Fi repeater mode">
+  <img src="docs/capturas/router-cable.png" width="32%" align="top" alt="Wired router mode with the Ethernet adapter selected">
+  <img src="docs/capturas/repetidor.png" width="32%" align="top" alt="Wi-Fi repeater mode">
 </p>
 
 **Summary:** two more ways to share the connection.
@@ -105,8 +105,8 @@ The header stays visible in every section: the path internet takes to your devic
 #### When the VPN or internet fails
 
 <p align="center">
-  <img src="docs/capturas/sin-vpn.png" width="250" alt="Notice that internet is cut off because the VPN is down">
-  <img src="docs/capturas/en-pausa.png" width="250" alt="Hotspot paused because the PC has no internet">
+  <img src="docs/capturas/sin-vpn.png" width="32%" align="top" alt="Notice that internet is cut off because the VPN is down">
+  <img src="docs/capturas/en-pausa.png" width="32%" align="top" alt="Hotspot paused because the PC has no internet">
 </p>
 
 **Summary:** the app says what is happening and recovers by itself.
@@ -117,9 +117,9 @@ The header stays visible in every section: the path internet takes to your devic
 ### Devices (Dispositivos)
 
 <p align="center">
-  <img src="docs/capturas/dispositivos.png" width="250" alt="Connected and previously connected devices">
-  <img src="docs/capturas/dispositivo.png" width="250" alt="Page of a connected device with all its controls">
-  <img src="docs/capturas/dispositivo-antes.png" width="250" alt="Page of a device that is no longer connected">
+  <img src="docs/capturas/dispositivos.png" width="32%" align="top" alt="Connected and previously connected devices">
+  <img src="docs/capturas/dispositivo.png" width="32%" align="top" alt="Page of a connected device with all its controls">
+  <img src="docs/capturas/dispositivo-antes.png" width="32%" align="top" alt="Page of a device that is no longer connected">
 </p>
 
 **Summary:** who is connected, how much they use and what each one may do.

@@ -1,0 +1,20 @@
+[package]
+name = "hotspot-core"
+version = "1.0.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "io-util", "sync", "macros"] }
+socket2 = { version = "0.5", features = ["all"] }
+ureq = "2"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+windows = { version = "0.61", features = [
+  "Devices_WiFiDirect", "Devices_Enumeration", "Security_Credentials", "Foundation", "Foundation_Collections",
+  "Win32_Foundation", "Win32_Security", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis",
+  "Win32_NetworkManagement_WiFi", "Win32_NetworkManagement_WindowsFilteringPlatform",
+  "Win32_Networking_WinSock", "Win32_System_Rpc", "Win32_System_LibraryLoader", "Win32_System_Power", "Win32_System_Threading", "Win32_System_IO",
+  "Win32_System_Registry", "Win32_System_SystemInformation", "UI_Notifications", "Data_Xml_Dom",
+] }

@@ -1,0 +1,11 @@
+[workspace]
+members = ["crates/core", "app"]
+resolver = "2"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+strip = true
